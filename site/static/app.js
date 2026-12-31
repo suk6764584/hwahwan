@@ -45,7 +45,7 @@
     if (Date.now() > Date.parse(`${p.dataset.due}T00:00+09:00`) + 1728e5)
       p.textContent = `이번 주 업데이트가 늦어지고 있어요. 지금은 ${p.dataset.week}에 측정한 가게가 보여요.`;
   });
-  /* 첫 화면에서 단골집 이름으로 바로 세우기. 이번 주 화환이 선 집이면 그 쪽으로, 아니면 새 간판으로 */
+  /* 첫 화면에서 단골집 이름으로 바로 세우기. 최근 몇 주에 처음 추천된 집이나 백년가게면 그 쪽으로, 아니면 새 간판으로 */
   $$("[data-go]").forEach((form) => {
     const input = $("input", form),
       box = $("[data-hits]", form),

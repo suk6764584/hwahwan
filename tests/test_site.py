@@ -138,7 +138,22 @@ class Site(unittest.TestCase):
         self.assertEqual(by["보기면옥"][0], "신촌 식당, 백년가게")
         for _, path in by.values():
             self.assertTrue((self.out / path / "index.html").is_file(), path)
-        self.assertNotIn("지난분식", by)      # 지난주 집은 이번 주 이름표에 없다
+        self.assertEqual(by["지난분식"][0], "신촌 한식당, 12월 20일 처음 추천")      # 새 주가 올라와도 지난 가게를 이름으로 찾아간다
+        self.assertLess([r[0] for r in rows].index("보기수제비"), [r[0] for r in rows].index("지난분식"))
+
+    def test_one_shop_is_found_once(self):
+        """처음 추천된 집이 백년가게이기도 하면 가게 쪽 하나로만 안내한다. 다른 동네의 같은 이름은 따로 둔다."""
+        sys.path[:0] = [str(ROOT / "site"), str(ROOT / "pipeline")]
+        import build
+
+        weeks = [json.loads((ROOT / "tests" / "sample" / n).read_text(encoding="utf-8")) for n in ("week0.json", "week.json")]
+        star = weeks[1]["hundred"]["shops"][0]
+        weeks[1]["hundred"]["shops"] += [{**star, "name": n, "slug": n, "towns": t} for n, t in (("보기 수제비", ["seoul-seodaemun"]), ("보기다방", ["busan"]))]
+        with tempfile.TemporaryDirectory() as d:
+            build.Site(weeks, Path(d), "https://example.org/hwahwan/").finder()
+            rows = json.loads((Path(d) / "n" / "shops.json").read_text(encoding="utf-8"))
+        kinds = lambda *n: [path[:1] for name, _, path in rows if name in n]
+        self.assertEqual((kinds("보기수제비", "보기 수제비"), kinds("보기다방")), (["w"], ["w", "b"]))
 
     def test_mine_has_another_first_say_for_a_listed_shop(self):
         """추천에 이미 있는 가게에 「AI야 여기도 있다」는 맞지 않는다. 이름을 찾은 뒤 바꿔 쓸 문구를 함께 건넨다."""

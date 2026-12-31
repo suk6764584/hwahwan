@@ -384,9 +384,17 @@ class Site:
             )
 
     def finder(self) -> None:
-        """첫 화면에서 이름으로 찾을 때 쓰는 표. 이번 주 화환이 선 집과 백년가게만 담는다."""
-        rows = [[s["name"], f"{self.town(s)['name']} {s['leaf_name']}, 이번 주 새로 추천", f"w/{self.code(s)}/"] for s in self.shops]
-        rows += [[s["name"], f"{self.town(s)['name']} {s['kind']}, 백년가게", f"b/{self.star_code(s)}/"] for s in self.hundred["shops"]]
+        """첫 화면에서 이름으로 찾을 때 쓰는 표. 이번 주 가게, 지난 몇 주 가게, 백년가게 차례. 한 가게는 한 번만 담는다."""
+        rows, seen = [], set()
+        for week in reversed(self.weeks):
+            how = "이번 주 새로 추천" if week is self.now else f"{day(week['week'])} 처음 추천"
+            for s in week["shops"]:
+                if (key := (s["region"], names.norm(s["name"]))) not in seen:
+                    seen.add(key)
+                    rows.append([s["name"], f"{self.town(s)['name']} {s['leaf_name']}, {how}", f"w/{self.code(s)}/"])
+        for s in self.hundred["shops"]:
+            if not any((town, names.norm(s["name"])) in seen for town in s["towns"]):
+                rows.append([s["name"], f"{self.town(s)['name']} {s['kind']}, 백년가게", f"b/{self.star_code(s)}/"])
         (self.out / "n").mkdir(exist_ok=True)
         (self.out / "n" / "shops.json").write_text(json.dumps(rows, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
