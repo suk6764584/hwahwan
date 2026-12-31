@@ -4,7 +4,7 @@
 <a class="strip" href="{{ root }}sent/" hidden data-strip></a>
 <div class="wrap open">
 <h1>AI 추천에 처음 뜬<br> 동네 가게에 화환 보내기</h1>
-<p class="lead" data-lead><a href="{{ gen }}/r">{{ day(week) }} AI 답변</a>에 가게 {{ "{:,}".format(shops | length) }}곳이 처음 나왔어요. {% if past %}한 주면 <a href="#week">열 곳 중 {{ past.word }} 곳</a>은 사장님도 모르게 빠져요.{% else %}사장님은 아직 모르실 거예요.{% endif %}</p>
+<p class="lead" data-lead><a href="{{ gen }}/r">{{ day(week) }} AI 답변</a>에 가게 {{ "{:,}".format(shops | length) }}곳이 처음 나왔어요. {% if past %}한 주면 <a href="#week">10곳 중 {{ past.of_ten }}곳</a>은 사장님도 모르게 빠져요.{% else %}사장님은 아직 모르실 거예요.{% endif %}</p>
 <form class="go" action="{{ root }}mine/" data-go>
 <a class="where" href="{{ root }}r/" data-where>전국</a>
 <input name="n" type="text" maxlength="14" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="가게 이름" aria-label="가게 이름">
@@ -55,9 +55,9 @@
 {% if past %}
 <section id="week">
 <div class="wrap week">
-<h2>처음 나온 가게 열 곳 중<br> {{ past.word }} 곳은 한 주 만에 빠져요</h2>
+<h2>처음 나온 가게 10곳 중<br> {{ past.of_ten }}곳은 한 주 만에 빠져요</h2>
 <p class="lead">{{ day(past.week) }}에 처음 나온 {{ "{:,}".format(past.all) }}곳 중 {{ "{:,}".format(past.all - past.again) }}곳이 {{ day(week) }} 답변에는 없었어요. 축하는 이번 주에 보내세요.</p>
-<div class="ten" role="img" aria-label="화환 열 개 중 {{ past.word }} 개가 시들었어요">
+<div class="ten" role="img" aria-label="화환 10개 중 {{ past.of_ten }}개가 시들었어요">
 {% for name in past.ten %}<span><img src="{{ root }}static/img/m-{{ name }}.webp" alt="" width="150" height="280" loading="lazy" decoding="async"></span>{% endfor %}
 </div>
 <dl class="split" style="--keep:{{ 10 - past.of_ten }}">

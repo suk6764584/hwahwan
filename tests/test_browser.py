@@ -226,19 +226,17 @@ class Phone(unittest.TestCase):
         self.assertEqual(still.evaluate(left), [])
 
     def test_only_pictures_in_sight_are_fetched(self):
-        """첫 화면은 보이는 가게의 그림만 작은 판으로 받고, 옆으로 넘기거나 동네를 바꾸면 그때 받는다."""
+        """첫 화면은 보이는 가게의 그림만 작은 판으로 먼저 받는다. 화면이 뜨면 나머지도 바로 받아서, 내려 보지 않고 통째로 찍어도 빈 자리가 없다."""
         t, got = self.tab, []
         t.on("request", lambda r: got.append(r.url.rsplit("/", 1)[-1]) if re.search(r"/static/img/(s\d|w-)", r.url) else None)
+        t.add_init_script("addEventListener('load', () => { window.left = document.querySelectorAll('.shop image[data-href]').length })")
         t.goto(self.base, wait_until="networkidle")
-        cards = t.locator(".shop").count()
-        waiting = lambda: t.locator(".shop image[data-href]").count()
-        self.assertGreater(cards, 3)
-        self.assertGreater(waiting(), 0)
+        self.assertGreater(t.locator(".shop").count(), 3)
+        self.assertGreater(t.evaluate("window.left"), 0)  # 화면이 뜰 때까지는 안 보이는 가게를 받지 않았다
+        self.assertEqual(t.locator("[data-href], [data-src]").count(), 0)
+        self.assertEqual(t.evaluate("[...document.images].filter(i => !i.complete || !i.naturalWidth).length"), 0)
         self.assertTrue(all(name.endswith("-c.webp") for name in got), got)
         self.assertEqual(t.locator(".shop").first.locator("image[href]").count(), t.locator(".shop").first.locator("image").count())
-        t.eval_on_selector(".street", "e => { e.scrollLeft = e.scrollWidth }")
-        t.wait_for_function("!document.querySelector('.shop:last-child image[data-href]')")
-        t.wait_for_function("!document.querySelector('[data-href], [data-src]')", timeout=5000)  # 화면이 다 뜬 뒤에는 나머지도 받아 둔다
         t.click("[data-where]")
         t.click("[data-towns] [data-town='seoul-seodaemun']")
         self.wait_text("[data-lead]", "신촌 가게 ")
@@ -293,11 +291,17 @@ class Phone(unittest.TestCase):
         self.wait_text("[data-hits]", "직접 만들기")
 
     def test_finding_a_shop_when_the_list_fails(self):
-        t = self.open()
-        t.route("**/n/shops.json", lambda r: r.fulfill(status=503))
+        t, failed = self.open(), []
+        t.route("**/n/shops.json", lambda r: (failed.append(1), r.fulfill(status=503)))
         t.fill("[data-go] input", "보기수제비")
         self.wait_text("[data-go] [data-state]", "못 불러왔어요")
         t.press("[data-go] input", "Enter")
+        for _ in range(60):  # 누르면 한 번 더 받아 본다. 그것도 실패한 뒤에 이어 간다
+            if len(failed) > 1:
+                break
+            t.wait_for_timeout(50)
+        self.wait_text("[data-go] [data-state]", "못 불러왔어요")
+        t.wait_for_timeout(200)
         self.assertTrue(t.url.endswith("/hwahwan/"))  # 못 불러왔는데 다른 쪽으로 보내지 않는다
         t.unroute("**/n/shops.json")
         t.click("[data-go] [data-state] button")

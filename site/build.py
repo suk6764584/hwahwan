@@ -36,7 +36,6 @@ STARS = "https://www.data.go.kr/data/15132695/fileData.do"  # 백년가게 명�
 SIDO = "서울 경기 인천 강원 대전 세종 충북 충남 대구 경북 부산 울산 경남 광주 전남 전북 제주".split()
 KIND_NAME = {leaf: "카페와 빵집" if name == "카페" else name for leaf, (name, _, _) in LEAVES.items()}
 MINE_KINDS = ("식당", "카페", "빵집", "미용실", "네일샵", "집")
-COUNT_WORDS = "한 두 세 네 다섯 여섯 일곱 여덟 아홉".split()
 
 
 def callers(shop: dict) -> list[str]:
@@ -337,7 +336,7 @@ class Site:
         past, stars = self.last_week(), self.hundred
         host = next((s for s in by_age(self.shops) if s["kind"] == "빵집"), self.lead[0])  # 계산대 사진이 빵집이라 그 주에 처음 나온 빵집을 얹는다
         says = ribbon_says(host, self.week)[1]
-        found = f" 열 곳 중 {past['word']} 곳은 한 주 만에 빠져요." if past else ""
+        found = f" 10곳 중 {past['of_ten']}곳은 한 주 만에 빠져요." if past else ""
         found += f" 백년가게 {stars['all']}곳 중 {stars['never']}곳은 4주 동안 한 번도 안 나왔어요." if stars["all"] else ""
         self.write(
             "home.html", "", nav="now", title="화환 왔습니다 - AI 추천에 처음 뜬 동네 가게에 화환 보내기",
@@ -346,7 +345,7 @@ class Site:
             life=self.bloom_life(), bed=self.flower_bed(),
             host=host, host_says=says, host_scene=later(small(self.picture(host, self.week, "j"))),
             host_wreath=later(small(sc.bare(self.seed(host), callers(host), "단골 일동", says, gone=self.gone(host), root=self.root, uid="k"))),
-            kitchen=later(sc.scene("엄마네 부엌", sc.fronts("집", None)[0], "home", [], "큰아들", "엄마 밥이 1등", root=self.root, uid="m", title="아파트 현관 앞에 놓인 들꽃 화환")),
+            kitchen=later(small(sc.scene("엄마네 부엌", sc.fronts("집", None)[0], "home", [], "큰아들", "엄마 밥이 1등", root=self.root, uid="m", title="아파트 현관 앞에 놓인 들꽃 화환"))),
             sharp=re.findall(r'href="(.*?-c\.webp)"', small(self.picture(self.lead[0], self.week, "h0")))[:2],
         )  # fmt: skip
 
@@ -359,7 +358,7 @@ class Site:
         of_ten = min(9, max(1, round((count - again) * 10 / count)))
         ais = ["claude", "naver-aitab", "gemini", "naver-briefing", "google-overview", "chatgpt"]
         ten = [ais[i % 6] + ("" if i < 10 - of_ten else "-dry") for i in range(10)]
-        return dict(week=past["week"], all=count, again=again, of_ten=of_ten, word=COUNT_WORDS[of_ten - 1], ten=ten)
+        return dict(week=past["week"], all=count, again=again, of_ten=of_ten, ten=ten)
 
     def bloom_life(self) -> list[dict]:
         """꽃(AI)마다 한 주를 넘긴 몫. 지난주에 처음 추천한 가게를 이번 주에도 추천했는지 센다. 오래가는 꽃부터."""

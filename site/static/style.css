@@ -1843,7 +1843,7 @@ footer a {
     position: sticky;
     top: 88px;
     align-self: start;
-    width: min(100%, calc((100vh - 112px) * 0.837));
+    width: min(100%, calc((100svh - 112px) * 0.837));
   }
   .name {
     grid-area: 1/2;
@@ -1861,7 +1861,7 @@ footer a {
   }
 }
 
-/* 화환이 가게 앞에 도착한다. 화환이 놓인 다음 리본 글씨가 나타난다 */
+/* 화환이 가게 앞에 도착한다. 리본 글씨는 화환과 함께 들어온다 */
 @keyframes arrive {
   from {
     opacity: 0;
@@ -1871,24 +1871,14 @@ footer a {
     opacity: 1;
   }
 }
-@keyframes ink {
-  from {
-    opacity: 0;
-  }
-}
 .view [data-wreath],
 .open + [data-town-street] .shop:first-child [data-wreath] {
   animation: arrive 0.9s cubic-bezier(0.2, 0.85, 0.3, 1) both;
 }
-.view [data-ribbon],
-.open + [data-town-street] .shop:first-child [data-ribbon] {
-  animation: ink 0.5s 0.8s both;
-}
 @media (prefers-reduced-motion: reduce) {
   .stand .stage .bare,
   .sheet[open],
-  [data-wreath],
-  [data-ribbon] {
+  [data-wreath] {
     animation: none !important;
   }
   html {

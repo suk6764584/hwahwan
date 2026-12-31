@@ -28,7 +28,7 @@
 <script>lost=[];addEventListener("error",e=>lost.push(e.target),true);fetchPics=s=>{for(const k of ["href","src"])s&&s.querySelectorAll(`[data-${k}]`).forEach(i=>{i.setAttribute(k,i.dataset[k]);i.removeAttribute("data-"+k)})};near=new IntersectionObserver(l=>l.forEach(e=>{if(e.isIntersecting){near.unobserve(e.target);fetchPics(e.target);fetchPics(e.target.nextElementSibling)}}),{rootMargin:"400px"})</script>
 </head>
 <body>
-{% if preview %}<p class="preview">미리보기예요. 실제 데이터가 아니에요.</p>{% endif %}
+{% if preview %}<p class="preview">미리보기라 지어낸 데이터가 들어 있어요.</p>{% endif %}
 <header class="top{{ ' sub' if back }}">
 <div class="wrap">
 {% if back %}<a class="back" href="{{ back[0] }}">{{ back[1] }}</a>{% endif %}
@@ -46,12 +46,12 @@
 <main>
 {% block main %}{% endblock %}
 </main>
-{# 본문 글꼴에 없는 드문 글자와 아래쪽 그림은 화면이 다 뜬 뒤에 받는다 #}
-<script>document.querySelectorAll(".shop,[data-near]").forEach(s=>near.observe(s));addEventListener("load",()=>document.fonts.ready.then(()=>{document.head.append(Object.assign(document.createElement("link"),{rel:"stylesheet",href:"{{ root }}static/fonts/pretendard.css"}));if(!(navigator.connection||{}).saveData)setTimeout(()=>{fetchPics(document);document.querySelectorAll("img[loading]").forEach(i=>i.loading="eager")},1500)}))</script>
+{# 첫 화면이 다 뜨면 아래쪽 그림을 바로 받는다. 늦추면 내려 보지 않고 통째로 찍는 도구에는 빈 자리로 찍힌다. 본문 글꼴에 없는 드문 글자는 그다음에 받는다 #}
+<script>document.querySelectorAll(".shop,[data-near]").forEach(s=>near.observe(s));addEventListener("load",()=>{if(!(navigator.connection||{}).saveData){fetchPics(document);document.querySelectorAll("img[loading]").forEach(i=>i.loading="eager")}document.fonts.ready.then(()=>document.head.append(Object.assign(document.createElement("link"),{rel:"stylesheet",href:"{{ root }}static/fonts/pretendard.css"})))})</script>
 <footer>
 <div class="wrap">
-<p>출처: <a href="{{ gen }}">GenRank.com</a> 지역 지수({{ when(week) }}), 행정안전부 인허가 자료, 소상공인시장진흥공단 <a href="{{ stars_from }}">백년가게 명단</a>. AI 답변에 이름이 나왔다는 뜻이고 맛이나 품질을 평가한 게 아니에요. GenRank.com이 인증한 가게도 아니에요.</p>
-<p>가게, 화환, 계산대 그림은 제미나이로 만들었어요. 실제 가게 사진이 아니에요.</p>
+<p>출처: <a href="{{ gen }}">GenRank.com</a> 지역 지수({{ when(week) }}), 행정안전부 인허가 자료, 소상공인시장진흥공단 <a href="{{ stars_from }}">백년가게 명단</a>. AI 답변에 가게 이름이 나왔는지만 봤어요. 맛이나 품질 평가, GenRank.com 인증과는 관계없어요.</p>
+<p>가게, 화환, 계산대는 제미나이로 만든 그림이에요.</p>
 <p><a href="{{ root }}about/">만든 방법</a> · <a href="{{ root }}about/#remove">우리 가게는 내려 주세요</a> · <a href="https://github.com/{{ repo }}">GitHub</a></p>
 </div>
 </footer>
