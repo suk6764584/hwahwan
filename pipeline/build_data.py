@@ -261,25 +261,33 @@ def make(
     return out
 
 
-if __name__ == "__main__":
+def main(args: list[str] | None = None, api=None, root: Path = here) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--week")
     ap.add_argument("--redo", action="store_true")
-    ap.add_argument("--book", default=str(here / "data" / "book.tsv.gz"))
-    o = ap.parse_args()
-    off = here / "data" / "removed.json"
-    api = genrank.from_env(here / "cache" / "calls")
-    w = make(
-        api,
-        names.Book.load(Path(o.book)),
-        here / "data",
-        here / "cache",
-        o.week,
-        removed=json.loads(off.read_text(encoding="utf-8")) if off.exists() else [],
-        listed=hundred.load(),
-        redo=o.redo,
-    )
+    ap.add_argument("--book", default=str(root / "data" / "book.tsv.gz"))
+    o = ap.parse_args(args)
+    off = root / "data" / "removed.json"
+    api = api or genrank.from_env(root / "cache" / "calls")
+    try:
+        w = make(
+            api,
+            names.Book.load(Path(o.book)),
+            root / "data",
+            root / "cache",
+            o.week,
+            removed=json.loads(off.read_text(encoding="utf-8")) if off.exists() else [],
+            listed=hundred.load(),
+            redo=o.redo,
+        )
+    except genrank.QuotaExceeded as e:  # 회차를 묻기도 전에 몫이 없는 날. 지난 자료를 그대로 두고 다음 날 다시 한다
+        print(f"새로 받지 못했습니다: {e}")
+        return
     star = w.get("hundred", dict(all=0, never=0))
     print(
         f"{w['week']} 주: 질문 {w['questions']}/{w['asked']}개, 처음 나온 이름 {w['new_names']}개, 영업을 확인한 집 {len(w['shops'])}곳, 앞선 화환 가운데 다시 불린 집 {len(w['still'])}곳, 백년가게 {star['all']}곳 가운데 안 불린 집 {star['never']}곳, API {api.calls}번"
     )
+
+
+if __name__ == "__main__":
+    main()

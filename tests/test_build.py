@@ -1,6 +1,6 @@
 """한 주치 자료를 만드는 순서 시험. 가짜 API 가 문서(api/v2/docs.md)와 같은 꼴로 답한다."""
 
-import json, sys, tempfile, unittest
+import contextlib, gzip, io, json, sys, tempfile, unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pipeline"))
@@ -67,6 +67,8 @@ def first(answers, week=WEEK):
 
 class Fake:
     """경로와 물음에 맞는 답을 내고 부른 횟수만큼 몫을 줄인다."""
+
+    calls = property(lambda self: len(self.log))
 
     def __init__(self, answers, left=1000, region="seoul-seodaemun"):
         self.a, self.left, self.log, self.month, self.region = answers, left, [], None, region
@@ -315,6 +317,30 @@ class Week(unittest.TestCase):
         )
         w = bd.make(Fake(A), names.Book(ROWS), d / "data", d / "cache")
         self.assertEqual(w["still"], {names.code("seoul-seodaemun", "c"): ["naver-aitab"]})
+
+
+class Main(unittest.TestCase):
+    """매주 자동으로 도는 작업이 부르는 입구."""
+
+    def run_main(self, api):
+        root, said = Path(tempfile.mkdtemp()), io.StringIO()
+        (root / "data").mkdir()
+        with gzip.open(root / "data" / "book.tsv.gz", "wt", encoding="utf-8") as f:
+            f.write("식당\t먼동\t1988-03-02\t서울특별시 서대문구 연세로 0\n")
+        with contextlib.redirect_stdout(said):
+            bd.main([], api=api, root=root)
+        return root / "data", said.getvalue()
+
+    def test_writes_the_week_and_says_how_many(self):
+        data, said = self.run_main(Fake(A))
+        self.assertTrue((data / "weeks" / f"{WEEK}.json").is_file())
+        self.assertIn("질문 2/2개", said)
+
+    def test_no_quota_left_keeps_the_old_data(self):
+        """하루 몫이 바닥나 회차도 못 물은 날은 오류로 멈추지 않는다. 지난 자료를 그대로 두고 다음 날 다시 한다."""
+        data, said = self.run_main(Fake(A, left=0))
+        self.assertIn("몫이 모자랍니다", said)
+        self.assertEqual([p.name for p in data.iterdir()], ["book.tsv.gz"])
 
 
 class Small(unittest.TestCase):
