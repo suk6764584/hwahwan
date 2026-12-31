@@ -140,6 +140,12 @@ class Site(unittest.TestCase):
             self.assertTrue((self.out / path / "index.html").is_file(), path)
         self.assertNotIn("지난분식", by)      # 지난주 집은 이번 주 이름표에 없다
 
+    def test_mine_has_another_first_say_for_a_listed_shop(self):
+        """추천에 이미 있는 가게에 「AI야 여기도 있다」는 맞지 않는다. 이름을 찾은 뒤 바꿔 쓸 문구를 함께 건넨다."""
+        data = json.loads(re.search(r'id="data">(.*?)</script>', self.pages["mine/index.html"], re.S)[1])
+        self.assertEqual((data["say"], data["listed"]), ("AI야 여기도 있다", "유명해져도 아는 척해요"))
+        self.assertIn("data.listed", (self.out / "static" / "app.js").read_text(encoding="utf-8"))
+
     def test_first_means_since_when(self):
         """「처음」이 언제부터 셈한 처음인지 첫 화면과 설명 쪽에 적는다."""
         for n in ("index.html", "about/index.html"):

@@ -28,7 +28,7 @@ from markupsafe import Markup  # noqa: E402
 import names  # noqa: E402
 import scene as sc  # noqa: E402
 from places import LEAVES  # noqa: E402
-from words import AI, MINE_SAYS, asked, counted_from, day, ribbon_says, soil, span, star_says, when, who, years  # noqa: E402
+from words import AI, LISTED, MINE_SAYS, asked, counted_from, day, ribbon_says, soil, span, star_says, when, who, years  # noqa: E402
 
 GEN = "https://www.genrank.com/ko-kr"
 REPO = "suk6764584/hwahwan"
@@ -371,7 +371,7 @@ class Site:
             front=Markup(sc.scene("단골집", sc.fronts("식당", None)[0], "mine", [], "단골 일동", MINE_SAYS[0], root=self.root, uid="a", title="가게 앞에 놓인 화환")),
             wreath=Markup(sc.bare("mine", [], "단골 일동", MINE_SAYS[0], root=self.root)),
             data=dict(
-                page="mine", name="단골집", say=MINE_SAYS[0], url=f"{self.base}mine/", root=self.root, gen=GEN, week=day(self.week),
+                page="mine", name="단골집", say=MINE_SAYS[0], listed=LISTED, url=f"{self.base}mine/", root=self.root, gen=GEN, week=day(self.week),
                 ais=list(AI), ai=list(AI.values()), stores=sc.STORES, cells=sc.cells(), box=sc.BOX,
             ),
         )  # fmt: skip

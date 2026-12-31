@@ -304,6 +304,19 @@
     const [a, b, k] = s.wreath || [258, 320, 0.7];
     $("[data-wreath]", svg).setAttribute("transform", `translate(${a} ${b})scale(${k})`);
   }
+  /* 추천에 있는 가게에 「AI야 여기도 있다」는 맞지 않는다. 아직 고르지 않은 기본 문구와 첫 단추를 바꿔 둔다 */
+  const plainSay = data.say;
+  function suggest(listed) {
+    const was = data.say,
+      next = listed ? data.listed : plainSay,
+      b = $("[data-say]");
+    if (was === next || document.body.classList.contains("is-got")) return;
+    data.say = b.dataset.say = b.textContent = next;
+    if (now.say === was) {
+      now.say = next;
+      draw();
+    }
+  }
   async function look() {
     const mark = ++turn,
       tell = (h) => {
@@ -317,11 +330,13 @@
     $("[data-townbox]").hidden = home;
     if (home) {
       plant([]);
+      suggest(false);
       tell("우리 집은 AI 추천에 나올 일이 없으니 들꽃으로 꽂았어요.");
       return;
     }
     if (!now.town) {
       plant([]);
+      suggest(false);
       tell("동네를 고르면 AI 추천에서 찾아 드려요.");
       return;
     }
@@ -336,6 +351,7 @@
       const set = (await towns[now.town]).k[group];
       if (!set) {
         plant([]);
+        suggest(false);
         tell(`${label} ${group} 추천은 아직 기록이 없어요. ${src}`);
         return;
       }
@@ -347,6 +363,7 @@
       if (mark !== turn) return;
       const ids = data.ais.filter((_, i) => (bits >> i) & 1);
       plant(ids);
+      suggest(ids.length > 0);
       tell(
         ids.length
           ? `이번 주에 ${who(ids)} 추천한 가게예요! ${src}`
@@ -355,6 +372,7 @@
     } catch {
       delete towns[now.town];
       plant([]);
+      suggest(false);
       tell(
         '불러오지 못했어요. <button type="button" class="btn" data-again style="min-height:40px;margin-top:8px">다시 찾기</button>',
       );

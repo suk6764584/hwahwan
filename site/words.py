@@ -15,6 +15,7 @@ AI = {
 ENDS_IN_VOWEL = {"챗GPT", "클로드", "구글 AI 개요", "제미나이"}
 FIRST = "축 AI 데뷔"
 SAYS = ["돈 세다 잠드소서", "유명해져도 아는 척해요", "웨이팅 생기면 섭섭해요", "서비스는 계속 주세요", "소문은 제가 냈어요"]
+LISTED = "유명해져도 아는 척해요"  # 추천에 이미 있는 단골집에 처음 골라 둘 문구
 MINE_SAYS = ["AI야 여기도 있다", "나만 알고 싶은 집", "내 마음속 1등", "돈 세다 잠드소서", "번창하세요", "늘 고맙습니다"]
 
 
@@ -83,7 +84,7 @@ def ribbon_says(shop: dict, week: str) -> tuple[list[str], str]:
 
 def star_says(shop: dict) -> tuple[list[str], str]:
     """백년가게 리본 문구. AI 추천에 나온 적이 없으면 「AI야 여기도 있다」부터."""
-    says = MINE_SAYS if not shop["month"] else ["유명해져도 아는 척해요", *MINE_SAYS[1:]]
+    says = MINE_SAYS if not shop["month"] else [LISTED, *MINE_SAYS[1:]]
     return says, says[0]
 
 

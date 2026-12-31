@@ -116,5 +116,5 @@ python pipeline/build_data.py
 - 데이터: [GenRank.com](https://www.genrank.com/ko-kr), 행정안전부 [지방행정 인허가 자료](https://file.localdata.go.kr), 소상공인시장진흥공단 [전국 백년가게 지정리스트](https://www.data.go.kr/data/15132695/fileData.do)(2026-08-20)
 - 그림: 제미나이로 만들었습니다. 간판과 리본 글씨는 코드로 넣었습니다. 실제 가게 사진이 아닙니다.
 - 코드: Claude Code와 같이 작성했습니다. [MIT](LICENSE)
-- 글꼴: 도현, 송명, Pretendard (SIL Open Font License)
-- 가게 데이터와 답변 문장은 GenRank.com 이용약관을 따릅니다.
+- 글꼴: 도현, 송명, Pretendard ([SIL Open Font License](site/static/fonts/OFL.txt))
+- MIT는 코드에만 해당합니다. 가게 데이터와 답변 문장은 GenRank.com 이용약관을 따릅니다.
