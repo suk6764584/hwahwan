@@ -27,14 +27,18 @@ export function snap(box, { wreath, front, finish }) {
   const at = { x: 0.5, y: 0.94, h: 0.6 }; // 다리 끝이 놓일 자리와 화환의 키. 모두 틀에 대한 몫
   const eye = canvas(8, 8).getContext("2d", { willReadFrequently: true });
   let plain = canvas(1, 1), // 빛을 입히기 전의 화환
+    ready = null, // 화환이 다 그려지기를 기다리는 약속
     shade = -1,
     timer = 0,
     from = "camera"; // 지금 사진이 어디서 왔는지
 
+  const say = (words) => {
+    for (const p of box.querySelectorAll("[data-hint]")) p.textContent = words;
+  };
   /* ask 무엇을 할지 묻기, live 카메라가 비추는 중, still 찍었거나 고른 사진 */
   const to = (state, words = "") => {
     box.dataset.at = state;
-    for (const p of box.querySelectorAll("[data-hint]")) p.textContent = words;
+    say(words);
   };
   const source = () => (box.dataset.at === "live" ? video : still);
   const wide = (s) => s.videoWidth || s.width,
@@ -81,7 +85,7 @@ export function snap(box, { wreath, front, finish }) {
   /* 화환이 설 자리의 빛. 밝으면 그대로 두고, 어두울수록 그 자리의 색을 덮어 같이 어두워지게 한다 */
   const light = () => {
     const s = source();
-    if (!wide(s)) return;
+    if (box.dataset.at === "ask" || !wide(s)) return;
     const [sx, sy, sw, sh] = seen(s),
       [x, y, w, h] = spot(sw, sh),
       left = within(sx + x, 0, wide(s) - 1),
@@ -191,6 +195,7 @@ export function snap(box, { wreath, front, finish }) {
     if (other) grow((at.h * gap(e, other)) / Math.max(24, gap(was, other)));
     else move(e.clientX - was.clientX, e.clientY - was.clientY);
     fingers.set(e.pointerId, e);
+    say(""); // 옮길 줄 알게 됐으니 안내 글은 치운다
   });
   for (const over of ["pointerup", "pointercancel"])
     frame.addEventListener(over, (e) => {
@@ -226,6 +231,7 @@ export function snap(box, { wreath, front, finish }) {
   keep.addEventListener("click", async () => {
     keep.disabled = true;
     try {
+      await ready;
       const W = still.width < still.height ? 1080 : 1440,
         paper = canvas(W, Math.round((W * still.height) / still.width)),
         x = paper.getContext("2d");
@@ -248,16 +254,24 @@ export function snap(box, { wreath, front, finish }) {
   new ResizeObserver(fit).observe(room);
 
   return {
-    /* 단추를 눌러 들어왔으면 카메라부터 켜고, 주소로 들어왔으면 먼저 묻는다 */
+    /* 단추를 눌러 들어왔으면 카메라부터 켜고, 주소로 들어왔으면 먼저 묻는다. 화환은 창을 연 뒤에 그려지는 대로 세운다 */
     async open(start) {
-      plain = await wreath();
-      shade = -1;
-      dress(0, [0, 0, 0]);
       to("ask");
       if (!box.open) box.showModal();
       document.documentElement.style.overflow = "hidden";
-      fit();
-      if (start) await camera();
+      ready = wreath().then((it) => {
+        plain = it;
+        shade = -1;
+        dress(0, [0, 0, 0]);
+        fit();
+        light();
+      });
+      try {
+        await Promise.all([ready, start && camera()]);
+      } catch (e) {
+        box.close();
+        throw e;
+      }
     },
   };
 }

@@ -1126,12 +1126,15 @@ const finish = async (shot, shut) => {
 };
 const aim = async (start) => {
   if (blocked()) return;
+  const slow = setTimeout(() => toast("카메라를 준비하고 있어요."), 900);
   try {
     lens ||= import(new URL(`${root}static/snap.js`, document.baseURI)).then((m) => m.snap(camera, { wreath, front, finish }));
     await (await lens).open(start);
   } catch {
     lens = null;
     toast("카메라 화면을 못 불러왔어요. 잠시 뒤 다시 눌러 주세요.");
+  } finally {
+    clearTimeout(slow);
   }
 };
 if (canGiveFile()) $("[data-keep]", camera).textContent = "사진 보내기";

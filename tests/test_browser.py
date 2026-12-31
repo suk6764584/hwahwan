@@ -591,6 +591,29 @@ class Camera(Chrome):
         self.assertGreater(light["저녁"], 0)
         self.assertLess(light["저녁"], light["낮"] * 0.75, light)
 
+    def test_camera_says_what_is_going_on(self):
+        """카메라 코드가 늦게 오면 준비하고 있다고, 못 받으면 못 불러왔다고 알린다. 끄는 법을 알려 준 안내 글은 화환을 끌고 나면 사라진다."""
+        t = self.open(self.page_of("보기수제비"))
+        t.route("**/snap.js*", lambda r: (time.sleep(1.4), r.continue_()))
+        t.click("[data-camera]")
+        self.wait_text("[data-toast]", "카메라를 준비하고 있어요")
+        self.at("live")
+        self.assertIn("문 옆에 놓아 보세요", t.inner_text(".snap .hint"))
+        m = self.where()
+        t.mouse.move(m["x"] + 100, m["y"] + 200)
+        t.mouse.down()
+        t.mouse.move(m["x"] + 130, m["y"] + 200, steps=3)
+        t.mouse.up()
+        self.assertFalse(t.locator(".snap .hint").is_visible())
+        c = phone(self.browser)
+        self.addCleanup(c.close)
+        other = c.new_page()
+        other.goto(self.base + self.page_of("보기수제비"))
+        other.route("**/snap.js*", lambda r: r.abort())
+        other.click("[data-camera]")
+        other.wait_for_function("document.querySelector('[data-toast]').innerText.includes('카메라 화면을 못 불러왔어요')", timeout=5000)
+        self.assertTrue(other.locator("[data-snap]").is_hidden())
+
     def test_closing_turns_the_camera_off(self):
         t = self.open(self.page_of("보기수제비") + "#snap")  # 첫 화면에서 들어오면 먼저 무엇을 할지 묻는다
         self.at("ask")
