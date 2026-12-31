@@ -162,11 +162,12 @@ def scene(
     root: str = "/",
     uid: str = "a",
     title: str = "",
+    part: tuple[int, int] = (0, W),
 ) -> str:
-    """face 는 가게 앞 바탕(stores.json 의 이름), seed 는 꽃을 섞는 씨앗, gone 은 이제 부르지 않는 AI, missed 는 몇 번 빠뜨린 AI."""
+    """face 는 가게 앞 바탕(stores.json 의 이름), seed 는 꽃을 섞는 씨앗, gone 은 이제 부르지 않는 AI, missed 는 몇 번 빠뜨린 AI, part 는 보일 부분(왼쪽, 너비)."""
     x, y, k = STORES[face].get("wreath", (258, 320, 0.7))
     return (
-        f'<svg class="scene" viewBox="0 {TOP} {W} {H - TOP}" role="img" aria-label="{escape(title or name + "에 온 축하 화환")}" data-store="{face}">'
+        f'<svg class="scene" viewBox="{part[0]} {TOP} {part[1]} {H - TOP}" role="img" aria-label="{escape(title or name + "에 온 축하 화환")}" data-store="{face}">'
         f'<rect y="{TOP}" width="{W}" height="{H - TOP}" fill="#ece8e2"/><image data-front href="{root}static/img/{face}.webp" width="{W}" height="{H}"/>{sign(name, face)}'
         f'<g data-wreath transform="translate({x} {y})scale({k})"><use href="#under"/><g data-flowers>{flowers(seed, ais, gone, root, uid, missed)}</g>'
         f'<g fill="#211018" text-anchor="middle" font-family="ribbon,serif" style="mix-blend-mode:multiply">{letters("from", left)}{letters("say", right)}</g></g></svg>'

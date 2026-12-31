@@ -46,8 +46,8 @@
 {%- endmacro %}
 
 {# 백년가게 #}
-{% macro star_source() -%}
-<p class="src">출처: <a href="{{ gen }}/r">GenRank.com 지역 지수</a>, <span class="nb">{{ span(week) }}</span>. <a href="{{ stars_from }}">소상공인시장진흥공단 백년가게 명단</a>, 2026년 8월 20일</p>
+{% macro star_source(licences=false) -%}
+<p class="src">출처: <a href="{{ gen }}/r">GenRank.com 지역 지수</a>, <span class="nb">{{ span(week) }}</span>. {% if licences %}행정안전부 <a href="https://file.localdata.go.kr">인허가 자료</a>. {% endif %}<a href="{{ stars_from }}">소상공인시장진흥공단 백년가게 명단</a>, 2026년 8월 20일</p>
 {%- endmacro %}
 
 {% macro star_street(shops, tag) -%}
@@ -168,6 +168,26 @@
 <div class="stage"></div>
 <div class="tell"><div><b data-tell></b><span class="note">QR을 찍으면 사장님 휴대폰에서도 볼 수 있어요.</span></div>{{ qr }}</div>
 </div>
+{%- endmacro %}
+
+{# 가게 그림 아래쪽. 왼쪽에는 만든 그림이라는 말, 오른쪽에는 진짜 가게 앞에 세우는 단추 #}
+{% macro on_picture() -%}
+<p class="note">제미나이로 만든 그림</p><button type="button" class="real" data-camera>진짜 가게 앞에 세우기</button>
+{%- endmacro %}
+
+{# 카메라 화면. 진짜 가게를 비추면 그 앞에 화환이 선다. 움직임은 static/snap.js 가 맡고, 지금 무엇이 보일지는 data-at(ask, live, still)이 정한다 #}
+{% macro camera() -%}
+<dialog class="snap" data-snap data-at="ask" aria-label="진짜 가게 앞에 세우기">
+<button type="button" class="btn close" data-snap-close>닫기</button>
+<div class="ask"><h2>진짜 가게 앞에<br>화환을 세워 보세요</h2><p>카메라로 가게를 비추면 간판 아래에 화환이 보여요. 찍어서 사장님께 보내세요.</p><p class="warn" role="status" data-hint></p>
+<button type="button" class="btn main" data-cam autofocus>카메라 켜기</button><button type="button" class="btn" data-pick>찍어 둔 사진 고르기</button><button type="button" class="btn" data-try>가게 그림으로 해 보기</button>
+<p class="note">카메라 화면과 사진은 서버로 보내지 않아요.</p></div>
+<div class="room" data-room><div class="frame" data-frame><video playsinline muted></video><canvas data-still></canvas><canvas data-put tabindex="0" role="img" aria-label="화환. 화살표 키로 옮겨요"></canvas></div><p class="hint" role="status" data-hint></p></div>
+<div class="tools"><label class="grow-by"><span>크기</span><input type="range" min="20" max="100" data-size></label>
+<div class="live"><button type="button" class="btn" data-pick>사진 고르기</button><button type="button" class="shoot" data-shoot aria-label="찍기"></button></div>
+<div class="still"><button type="button" class="btn" data-again>다시 찍기</button><button type="button" class="btn main" data-keep>사진 저장하기</button></div></div>
+<input type="file" accept="image/*" hidden>
+</dialog>
 {%- endmacro %}
 
 {# 종이 화환: A4 용지를 두 번 접어 세운다 #}

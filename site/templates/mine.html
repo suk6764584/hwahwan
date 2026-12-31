@@ -6,7 +6,7 @@
 <div class="got"><p class="kick"><b data-from></b> 님이 보냈어요</p><h1 data-title>화환 왔습니다</h1><p class="lead" data-found2></p></div>
 </div>
 <div class="desk">
-<div class="view">{{ front }}<p class="note">제미나이로 만든 그림이에요</p></div>
+<div class="view">{{ front }}{{ p.on_picture() }}</div>
 <div class="make give">
 <form class="rib" onsubmit="return false">
 <fieldset><legend>업종</legend><div class="picks">
@@ -29,5 +29,6 @@
 </div>
 {{ p.after_sent() }}
 {{ p.stand() }}
+{{ p.camera() }}
 {% endblock %}
 {% block paper %}{{ p.paper(wreath) }}{% endblock %}

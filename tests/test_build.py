@@ -243,10 +243,12 @@ class Week(unittest.TestCase):
         a, d = json.loads(json.dumps(A)), Path(tempfile.mkdtemp())
         a[DIN]["responses"][0]["citations"] = [{"url": f"https://www.genrank.com/ko-kr/q/{DIN}"}]
         (d / "data").mkdir()
+        (d / "data/open.json").write_text('{"식당": 40}', encoding="utf-8")
         (d / "data/echo.json").write_text(json.dumps({LAST: {"places-dining": {"chatgpt": [1, 0]}}, "2027-01-03": {}}), encoding="utf-8")
         w = bd.make(Fake(a), names.Book(ROWS), d / "data", d / "cache")
         self.assertEqual({k: w["most"][k] for k in ("asked", "names", "top", "full")}, dict(asked=8, names=4, top=4, full=0))
         self.assertEqual([(s["name"], s["hits"], s["missed"]) for s in w["most"]["shops"]], [("고삼이", 4, {"chatgpt": 4})])
+        self.assertEqual(w["rare"], dict(open=40, named=4))
         self.assertEqual(w["echo"]["weeks"][LAST], {"places-dining": {"chatgpt": [1, 0]}})
         self.assertEqual(w["echo"]["weeks"][WEEK]["places-dining"], {"naver-aitab": [1, 0], "chatgpt": [1, 1]})
         self.assertNotIn("2027-01-03", w["echo"]["weeks"])      # 나중 주를 미리 알 수는 없다
@@ -333,9 +335,9 @@ class Week(unittest.TestCase):
             slug="c", name="고삼이", region="seoul-seodaemun", ais=[dict(id="chatgpt"), dict(id="naver-aitab")]
         )
         gone = dict(slug="y", name="사라진집", region="seoul-seodaemun", ais=[dict(id="chatgpt")])
-        often = dict(slug="a", name="먼동", region="seoul-seodaemun", ais=[dict(id="chatgpt")], hits=7)  # 가장 많이 나온 집에 세운 화환도 다시 본다
+        top = dict(slug="a", name="먼동", region="seoul-seodaemun", ais=[dict(id="chatgpt")], hits=7)  # 가장 많이 나온 집에 세운 화환도 다시 본다
         (d / "data/weeks" / f"{LAST}.json").write_text(
-            json.dumps({"week": LAST, "before_weeks": 3, "regions": {}, "shops": [old, gone], "most": {"shops": [often]}}), encoding="utf-8"
+            json.dumps({"week": LAST, "before_weeks": 3, "regions": {}, "shops": [old, gone], "most": {"shops": [top]}}), encoding="utf-8"
         )
         w = bd.make(Fake(A), names.Book(ROWS), d / "data", d / "cache")
         self.assertEqual(w["still"], {names.code("seoul-seodaemun", "c"): ["naver-aitab"], names.code("seoul-seodaemun", "a"): ["naver-aitab", "chatgpt"]})

@@ -159,9 +159,43 @@ class Site(unittest.TestCase):
             self.assertIn(want, text("100/index.html"))
             self.assertIn(want, text("r/seoul-seodaemun/index.html"))
         self.assertIn("4곳 중 2곳 없음", text("100/index.html"))
-        self.assertRegex(text("index.html"), r"AI 추천에 없는 백년가게 2곳")
-        self.assertIn("5곳", text("index.html"))
+        self.assertIn("백년가게도 5곳 중 2곳이 한 번도 안 나왔어요", text("index.html"))
         self.assertIn('href="/hwahwan/100/"', self.pages["index.html"])
+
+    def test_why_a_first_mention_is_worth_a_wreath(self):
+        """식당 100곳 중 몇 곳이 AI 추천에 안 나오는지 첫 줄에서 말하고 아래에서 센 수를 보여 준다. 안 나온 쪽은 적게 어림한다(1,000곳 중 38곳이면 96곳). 세지 못한 주에는 말하지 않는다."""
+        sys.path[:0] = [str(ROOT / "site"), str(ROOT / "pipeline")]
+        import build
+
+        plain = lambda h: re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", h)).strip()
+        home = self.pages["index.html"]
+        self.assertIn("식당 100곳 중 96곳은 4주 내내 안 나왔어요", plain(re.search(r'<p class="lead" data-lead>.*?</p>', home, re.S)[0]))
+        self.assertIn("식당 100곳 중 96곳", re.search(r'<meta name="description" content="(.*?)"', home)[1])
+        part = plain(re.search(r'<section id="never">.*?</section>', home, re.S)[0])
+        for want in ("식당 100곳 중 96곳은 AI 추천에 안 나와요", "영업 중인 식당 1,000곳", "많아야 38곳", "출처: GenRank.com", "12월 6일~27일 측정", "인허가 자료"):
+            self.assertIn(want, part)
+        week = json.loads((ROOT / "tests" / "sample" / "week.json").read_text(encoding="utf-8"))
+        for rare, want in ((dict(open=1000, named=41), "100곳 중 95곳"), (None, "")):
+            with tempfile.TemporaryDirectory() as d:
+                site = build.Site([{**week, "rare": rare}], Path(d), "https://example.org/hwahwan/")
+                site.home_page()
+                said = plain((Path(d) / "index.html").read_text(encoding="utf-8"))
+            self.assertEqual(re.findall(r"식당 (100곳 중 \d+곳)", said), [want] * said.count("식당 100곳"))
+            self.assertEqual("식당 100곳" in said, bool(want))
+            self.assertIn("백년가게", said)
+
+    def test_camera_is_on_every_wreath_page(self):
+        """화환이 놓인 쪽마다 진짜 가게 앞에 세우는 단추와 카메라 화면이 하나씩 있다. 첫 화면의 사진에는 그 카메라 화면을 얹고, 단추는 그 가게의 카메라로 간다."""
+        for n, h in self.pages.items():
+            has = n.startswith(("w/", "b/", "mine/"))
+            self.assertEqual((h.count("data-camera"), h.count("<dialog class=\"snap\"")), (has, has), n)
+        self.assertTrue((self.out / "static" / "snap.js").exists())
+        part = re.search(r'<section id="real">.*?</section>', self.pages["index.html"], re.S)[0]
+        self.assertIn("/static/img/front.webp", part)
+        self.assertIn('data-store="s9"', part)
+        path = re.search(r'href="/hwahwan/(w/\w+/)#snap"', part)[1]
+        name = re.search(r"data-sign.*?>(.*?)</text>", part, re.S)[1]
+        self.assertIn(f"<h1>{name}에", self.pages[path + "index.html"])
 
     def test_nobody_wins_the_perfect_attendance_prize(self):
         """네 주 동안 가장 많이 나온 집. 물은 횟수만큼 꽃을 늘어놓고 빠진 자리에만 시든 꽃을 둔다. 그 집 화환에도 빠진 횟수만큼만 시든 꽃을 꽂는다."""

@@ -1,4 +1,4 @@
-"""매주 새로 세는 사실 둘: 네 주 동안 몇 번 나왔나(often), AI 가 GenRank.com 을 출처로 달았나(echo)."""
+"""매주 새로 세는 사실: 네 주 동안 몇 번 나왔나, 한 번이라도 나온 식당은 얼마나 되나(often), AI 가 GenRank.com 을 출처로 달았나(echo)."""
 
 import sys, unittest
 from pathlib import Path
@@ -56,6 +56,11 @@ class Often(unittest.TestCase):
         got = often.check({KOR: answer(KOR, {"목포집": [4, 4, 3]}), cafe: answer(cafe, {"목포집": [1, 0, 0]})}, names.Book([shop("목포집")]))
         self.assertEqual((got["names"], len(got["shops"]), got["shops"][0]["leaf"]), (1, 1, "places-dining-korean"))
 
+    def test_how_few_restaurants_are_ever_named(self):
+        """영업 중인 식당 가운데 네 주 동안 한 번이라도 나온 곳. 두 질문에 나온 집은 하나로 세고, 미용실 질문은 세지 않는다."""
+        food = "places-dining--seoul-mapo"
+        got = often.rarely({KOR: answer(KOR, {"목포집": [1, 0, 0], "안나온집": [0, 0, 0]}), food: answer(food, {"목포집": [0, 2, 0]}), HAIR: answer(HAIR, {"머리방": [4, 4, 4], "가위손": [4, 4, 4]})}, 3)
+        self.assertEqual(got, dict(open=3, named=1))
 
     def test_which_week_was_missed(self):
         """어느 주에 빠졌는지는 그 집의 질문만 지난 세 주 답을 더 읽어 안다. 한 주라도 못 읽으면 날짜를 비워 둔다."""

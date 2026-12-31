@@ -3,7 +3,7 @@
 재는 표만 보려면 python tests/test_browser.py --table [만들어 둔 dist] 를 돌린다(README 「휴대폰 화면」의 표).
 """
 
-import functools, http.server, json, os, re, subprocess, sys, tempfile, threading, time, unittest
+import base64, functools, http.server, json, os, re, subprocess, sys, tempfile, threading, time, unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -80,9 +80,11 @@ def table(browser, base, pages):
     return rows
 
 
-@unittest.skipIf(os.environ.get("SKIP_BROWSER"), "자료만 바뀌는 날에는 건너뜀")
-@unittest.skipUnless(sync_playwright, "playwright 없음")
-class Phone(unittest.TestCase):
+class Chrome(unittest.TestCase):
+    """본보기 자료로 누리집 한 벌을 만들어 크롬으로 연다."""
+
+    flags = staticmethod(lambda folder: [])  # 크롬을 띄울 때 더 줄 말
+
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
@@ -91,7 +93,7 @@ class Phone(unittest.TestCase):
         cls.server, cls.base = serve(cls.out)
         cls.play = sync_playwright().start()
         try:
-            cls.browser = cls.play.chromium.launch(channel="chrome")
+            cls.browser = cls.play.chromium.launch(channel="chrome", args=cls.flags(Path(cls.tmp.name)))
         except Exception:
             cls.tearDownClass()
             raise unittest.SkipTest("크롬 없음") from None
@@ -137,6 +139,10 @@ class Phone(unittest.TestCase):
         t.wait_for_selector("[data-after]:not([hidden])")
         return t
 
+
+@unittest.skipIf(os.environ.get("SKIP_BROWSER"), "자료만 바뀌는 날에는 건너뜀")
+@unittest.skipUnless(sync_playwright, "playwright 없음")
+class Phone(Chrome):
     # ---- 화면 크기
     def test_nothing_spills_and_everything_is_big_enough_to_press(self):
         for w, over, head, press, write in table(self.browser, self.base, ["", self.page_of("보기수제비"), self.page_of("보기면옥"), "mine/", "100/", "r/seoul-seodaemun/", "last/", "sent/", "about/"]):
@@ -217,38 +223,39 @@ class Phone(unittest.TestCase):
         self.assertLessEqual(over[2], 0, over)
 
     def test_wreath_sits_on_the_phone_in_the_picture(self):
-        """계산대 사진 속 휴대폰의 빈 화면(293~571, 293~899 / 864×1152)에 화면이 딱 맞게 얹힌다."""
+        """계산대와 가게 앞 사진 속 휴대폰의 빈 화면(293~571, 293~899 / 864×1152)에 화면이 딱 맞게 얹힌다."""
         for w in (320, 390, 820, 1440):
             c = phone(self.browser, w, 900)
             self.addCleanup(c.close)
             t = c.new_page()
             t.goto(self.base)
-            i, s = (t.locator(q).bounding_box() for q in (".counter figure > .s2", ".counter .screen"))
-            k = i["width"] / 864
-            for got, want in ((s["x"] - i["x"], 293), (s["y"] - i["y"], 293), (s["width"], 278), (s["height"], 606)):
-                self.assertAlmostEqual(got / k, want, delta=4, msg=w)
+            for scene in ("[data-story] figure > .s2", "#real figure > img"):
+                i, s = (t.locator(q).bounding_box() for q in (scene, scene.split(" ")[0] + " .screen"))
+                k = i["width"] / 864
+                for got, want in ((s["x"] - i["x"], 293), (s["y"] - i["y"], 293), (s["width"], 278), (s["height"], 606)):
+                    self.assertAlmostEqual(got / k, want, delta=4, msg=(scene, w))
 
     def test_counter_picture_plays_once_then_stays(self):
         """계산대 사진은 눈에 들어올 때 문구 적기, 세우기, 사장님 차례로 한 번 넘어가고 누른 장면에 머문다. 움직임을 끈 기기에서는 넘어가지 않는다."""
         t = self.open()
         at = lambda tab: tab.get_attribute("[data-story]", "data-at")
         self.assertEqual(at(t), "2")
-        self.come_near(".counter figure")
+        self.come_near("[data-story] figure")
         t.wait_for_selector("[data-story][data-at='1']", timeout=3000)
-        t.locator(".counter figure").scroll_into_view_if_needed()
+        t.locator("[data-story] figure").scroll_into_view_if_needed()
         for n in ("2", "3"):
             t.wait_for_selector(f"[data-story][data-at='{n}']", timeout=6000)
-        shown = "(n) => [...document.querySelectorAll('.counter figure > img')].filter(e => getComputedStyle(e).visibility === 'visible' && e.naturalWidth).some(e => e.classList.contains('s' + n))"
+        shown = "(n) => [...document.querySelectorAll('[data-story] figure > img')].filter(e => getComputedStyle(e).visibility === 'visible' && e.naturalWidth).some(e => e.classList.contains('s' + n))"
         t.click("[data-step='1']")
         t.wait_for_function(shown, arg="1")
-        self.assertIn("화환 보내기", t.inner_text(".counter .screen"))
+        self.assertIn("화환 보내기", t.inner_text("[data-story] .screen"))
         t.wait_for_timeout(3600)  # 저절로 넘어가던 것은 누르면 그친다
         self.assertEqual((at(t), t.get_attribute("[data-step='1']", "aria-pressed")), ("1", "true"))
         c = self.browser.new_context(viewport=dict(width=390, height=844), reduced_motion="reduce")
         self.addCleanup(c.close)
         still = c.new_page()
         still.goto(self.base)
-        still.locator(".counter figure").scroll_into_view_if_needed()
+        still.locator("[data-story] figure").scroll_into_view_if_needed()
         still.wait_for_timeout(2500)
         self.assertEqual(at(still), "2")
 
@@ -480,6 +487,120 @@ class Phone(unittest.TestCase):
         t.click("[data-send]")
         self.wait_text("[data-warn]", "막아 뒀어요")
         self.assertTrue(t.locator("[data-after]").is_hidden())
+
+
+def one_color(path, y, u, v, w=320, h=240):
+    """가짜 카메라에 비칠 한 색짜리 영상(y4m)."""
+    frame = b"FRAME\n" + bytes([y]) * (w * h) + bytes([u]) * (w * h // 4) + bytes([v]) * (w * h // 4)
+    path.write_bytes(f"YUV4MPEG2 W{w} H{h} F10:1 Ip A1:1 C420jpeg\n".encode() + frame * 2)
+    return path
+
+
+# 화환을 얹은 캔버스의 평균 밝기. 비어 있는 곳과 그림자는 뺀다
+WREATH_LIGHT = """() => {
+  const c = document.querySelector('[data-put]'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+  let sum = 0, n = 0;
+  for (let i = 0; i < d.length; i += 44) if (d[i + 3] === 255) { sum += (d[i] + d[i + 1] + d[i + 2]) / 3; n++ }
+  return n > 1000 ? sum / n : -1
+}"""
+
+
+@unittest.skipIf(os.environ.get("SKIP_BROWSER"), "자료만 바뀌는 날에는 건너뜀")
+@unittest.skipUnless(sync_playwright, "playwright 없음")
+class Camera(Chrome):
+    """진짜 가게 앞에 세우기. 파란 한 색만 비치는 가짜 카메라로 켜고, 옮기고, 찍고, 저장해 본다."""
+
+    @staticmethod
+    def flags(folder):
+        return ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", f"--use-file-for-fake-video-capture={one_color(folder / 'blue.y4m', 90, 190, 90)}"]
+
+    def picture(self, color, w=600, h=800):
+        """한 색짜리 사진 파일. 찍어 둔 가게 사진을 대신한다."""
+        url = self.tab.evaluate("([c, w, h]) => { const p = Object.assign(document.createElement('canvas'), { width: w, height: h }), x = p.getContext('2d'); x.fillStyle = c; x.fillRect(0, 0, w, h); return p.toDataURL() }", [color, w, h])
+        return dict(name="shop.png", mimeType="image/png", buffer=base64.b64decode(url.split(",")[1]))
+
+    def at(self, state):
+        self.tab.wait_for_selector(f'[data-snap][open][data-at="{state}"]', timeout=8000)
+
+    def where(self):
+        return self.tab.locator("[data-put]").bounding_box()
+
+    def test_wreath_stands_in_what_the_camera_sees(self):
+        t = self.open(self.page_of("보기수제비"))
+        t.evaluate("Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true })")
+        t.fill("#say", "국물이 끝내줘요")
+        t.click("[data-camera]")
+        self.at("live")
+        self.assertGreaterEqual(min(t.eval_on_selector_all("[data-snap] button, [data-snap] input[type=range]", "e => e.map(x => x.getBoundingClientRect().height).filter(Boolean)")), 44)
+        first = self.where()
+        x, y = first["x"] + first["width"] / 2, first["y"] + first["height"] / 2
+        t.mouse.move(x, y)
+        t.mouse.down()
+        t.mouse.move(x - 60, y - 40, steps=4)
+        t.mouse.up()
+        moved = self.where()
+        self.assertEqual((round(moved["x"] - first["x"]), round(moved["y"] - first["y"])), (-60, -40))
+        t.locator("[data-size]").fill("80")
+        self.assertGreater(self.where()["height"], moved["height"] * 1.1)
+        t.evaluate("seen = document.querySelector('[data-snap] video').srcObject.getTracks()")
+        t.click("[data-shoot]")
+        self.at("still")
+        self.assertEqual(t.evaluate("seen.map(x => x.readyState)"), ["ended"])  # 찍은 뒤에는 카메라를 끈다
+        t.click("[data-keep]")
+        t.wait_for_function("document.querySelector('[data-photo-box] img')?.naturalWidth === 1080", timeout=8000)
+        spots = t.evaluate("""() => {
+          const i = document.querySelector('[data-photo-box] img'), c = Object.assign(document.createElement('canvas'), { width: i.naturalWidth, height: i.naturalHeight }), x = c.getContext('2d');
+          x.drawImage(i, 0, 0);
+          const of = (a, b) => [...x.getImageData(a, b, 1, 1).data].slice(0, 3);
+          const row = x.getImageData(0, Math.round(i.naturalHeight * 0.55), i.naturalWidth, 1).data, sky = of(8, 8);
+          let other = 0;
+          for (let k = 0; k < row.length; k += 4) other += Math.abs(row[k] - sky[0]) + Math.abs(row[k + 1] - sky[1]) + Math.abs(row[k + 2] - sky[2]) > 60;
+          return { sky, paper: of(i.naturalWidth - 6, i.naturalHeight - 6), other: other / i.naturalWidth }
+        }""")
+        self.assertGreater(spots["sky"][2], spots["sky"][0] + 60)  # 위쪽은 카메라에 비친 파랑
+        self.assertGreater(min(spots["paper"]), 245)  # 아래에는 흰 띠
+        self.assertGreater(spots["other"], 0.15)  # 가운데에는 화환이 서 있다
+        t.click("[data-photo-box] button")
+        self.assertTrue(t.locator("[data-snap]").is_hidden())
+
+    def test_without_a_camera_a_photo_will_do(self):
+        """권한을 막은 휴대폰, 카메라가 없는 컴퓨터, 카톡 안의 브라우저에서는 찍어 둔 사진을 골라 세운다."""
+        self.context.add_init_script("navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('no', 'NotAllowedError'))")
+        t = self.open(self.page_of("보기수제비"))
+        t.click("[data-camera]")
+        self.at("ask")
+        self.wait_text("[data-snap]", "카메라를 켤 수 없어요")
+        t.set_input_files("[data-snap] input[type=file]", dict(name="a.txt", mimeType="text/plain", buffer=b"hello"))
+        self.wait_text("[data-snap]", "열 수 없는 사진이에요")
+        t.set_input_files("[data-snap] input[type=file]", self.picture("#d8d2c4", 900, 600))
+        self.at("still")
+        frame = t.locator("[data-frame]").bounding_box()
+        self.assertAlmostEqual(frame["width"] / frame["height"], 1.5, places=1)  # 가로 사진은 가로 그대로
+        self.assertLessEqual(frame["width"], 390)
+
+    def test_wreath_is_dim_in_the_evening(self):
+        self.context.add_init_script("navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('no', 'NotFoundError'))")
+        t, light = self.open(self.page_of("보기수제비")), {}
+        t.click("[data-camera]")
+        self.at("ask")
+        for name, color in (("낮", "#cfd2d4"), ("저녁", "#1d2230")):
+            t.set_input_files("[data-snap] input[type=file]", self.picture(color))
+            self.at("still")
+            t.wait_for_timeout(300)
+            light[name] = t.evaluate(WREATH_LIGHT)
+        self.assertGreater(light["저녁"], 0)
+        self.assertLess(light["저녁"], light["낮"] * 0.75, light)
+
+    def test_closing_turns_the_camera_off(self):
+        t = self.open(self.page_of("보기수제비") + "#snap")  # 첫 화면에서 들어오면 먼저 무엇을 할지 묻는다
+        self.at("ask")
+        t.click("[data-cam]")
+        self.at("live")
+        t.evaluate("seen = document.querySelector('[data-snap] video').srcObject.getTracks()")
+        t.click("[data-snap-close]")
+        self.assertEqual(t.evaluate("seen.map(x => x.readyState)"), ["ended"])
+        self.assertTrue(t.locator("[data-snap]").is_hidden())
+        self.assertNotIn("#", t.url)
 
 
 if __name__ == "__main__":

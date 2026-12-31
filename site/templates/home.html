@@ -4,7 +4,7 @@
 <a class="strip" href="{{ root }}sent/" hidden data-strip></a>
 <div class="wrap open">
 <h1>AI 추천에 처음 뜬<br> 동네 가게에 화환 보내기</h1>
-<p class="lead" data-lead><a href="{{ gen }}/r">{{ day(week) }} AI 답변</a>에 가게 {{ "{:,}".format(shops | length) }}곳이 처음 나왔어요. {% if past %}한 주면 <a href="#week">10곳 중 {{ past.of_ten }}곳</a>은 사장님도 모르게 빠져요.{% else %}사장님은 아직 모르실 거예요.{% endif %}</p>
+<p class="lead" data-lead><a href="{{ gen }}/r">{{ day(week) }} AI 답변</a>에 가게 {{ "{:,}".format(shops | length) }}곳이 처음 나왔어요. {% if rare %}식당 <a href="#never">100곳 중 {{ rare.never }}곳</a>은 4주 내내 안 나왔어요.{% else %}사장님은 아직 모르실 거예요.{% endif %}</p>
 <form class="go" action="{{ root }}mine/" data-go>
 <a class="where" href="{{ root }}r/" data-where>전국</a>
 <input name="n" type="text" maxlength="14" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="가게 이름" aria-label="가게 이름">
@@ -48,6 +48,22 @@
 <h2>계산할 때<br> 휴대폰을 세워 보세요</h2>
 <p class="lead">화환이 나타나고 「화환 왔습니다. {{ host.name }} 사장님 계세요?」 하고 소리가 나요. 앱을 깔거나 로그인할 필요는 없어요.</p>
 <div class="acts"><a class="btn main" href="{{ link(host) }}#stand">세워 보기</a></div>
+</div>
+</div>
+</section>
+
+<section id="real">
+<div class="wrap counter flip">
+<div data-near>
+<figure>
+<img src="{{ root }}static/img/front.webp" alt="가게 앞에서 휴대폰 카메라로 가게를 비추는 손" width="864" height="1152" loading="lazy">
+<div class="screen" aria-hidden="true"><div class="cam">{{ real_scene }}<em>화환을 끌어서 문 옆에 놓아 보세요.</em><i></i></div></div>
+</figure>
+</div>
+<div>
+<h2>가게 앞에서는<br> 카메라를 켜 보세요</h2>
+<p class="lead">진짜 간판 아래에 화환이 서요. 끌어서 자리를 잡고 찍으면 사진이 돼요. 저녁에는 화환도 같이 어두워져요.</p>
+<div class="acts"><a class="btn main" href="{{ link(real) }}#snap">가게 앞에 세우기</a></div>
 </div>
 </div>
 </section>
@@ -116,11 +132,16 @@
 {% endif %}
 
 {% if hundred.shops %}
-<section>
+<section id="never">
 <div class="wrap duo">
 <div class="say-it">
+{% if rare %}
+<h2>식당 100곳 중 {{ rare.never }}곳은<br> AI 추천에 안 나와요</h2>
+<p class="lead">75개 동네에서 영업 중인 식당 {{ "{:,}".format(rare.open) }}곳 중 4주 동안 나온 곳은 많아야 {{ "{:,}".format(rare.named) }}곳이에요. 30년 넘게 장사한 백년가게도 {{ hundred.all }}곳 중 {{ hundred.never }}곳이 한 번도 안 나왔어요. 꽃밭에 핀 흰 들꽃이 그 가게들이에요.</p>
+{% else %}
 <h2>AI 추천에 없는<br> 백년가게 {{ hundred.never }}곳</h2>
 <p class="lead">30년 넘게 장사해서 소상공인시장진흥공단이 뽑은 식당, 카페, 빵집이 {{ hundred.all }}곳 있어요. 한 곳에 한 송이씩 심었어요. 흰 들꽃이 최근 4주 동안 한 번도 안 나온 가게예요.</p>
+{% endif %}
 </div>
 <a class="field" href="{{ root }}100/" aria-label="백년가게 {{ hundred.all }}곳 중 {{ hundred.never }}곳이 흰 들꽃이에요. 백년가게 보기">
 {% for name, n, marks in bed %}{% for m in marks %}<i class="fl {{ m }}"></i>{% endfor %}{% endfor %}
@@ -129,7 +150,7 @@
 <ul class="legend">
 {% for name, n, marks in bed %}<li><i class="fl {{ most(marks) }}"></i>{{ name }} {{ n }}곳</li>
 {% endfor %}</ul>
-{{ p.star_source() }}
+{{ p.star_source(licences=rare) }}
 <div class="acts"><a class="btn" href="{{ root }}100/">우리 동네 백년가게 찾기</a></div>
 </div>
 </div>

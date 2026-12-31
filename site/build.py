@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import shutil
 import sys
@@ -45,6 +46,7 @@ STARS = "https://www.data.go.kr/data/15132695/fileData.do"  # 백년가게 명�
 SIDO = "서울 경기 인천 강원 대전 세종 충북 충남 대구 경북 부산 울산 경남 광주 전남 전북 제주".split()
 KIND_NAME = {leaf: "카페와 빵집" if name == "카페" else name for leaf, (name, _, _) in LEAVES.items()}
 MINE_KINDS = ("식당", "카페", "빵집", "미용실", "네일샵", "집")
+REAL = "s9"  # 가게 앞에서 휴대폰을 든 사진(static/img/front.webp) 속 가게의 앞모습(stores.json)
 
 
 def callers(shop: dict) -> list[str]:
@@ -117,6 +119,7 @@ class Site:
         self.hundred = self.now.get("hundred") or dict(all=0, never=0, near=0, looked={}, shops=[])
         self.prize = self.now.get("most") or dict(asked=0, names=0, top=0, at_top=0, full=0, shops=[])  # 네 주 동안 가장 많이 나온 집
         self.cited = self._cited()
+        self.rare = self._rare()
         self.later = self._follow()
         aged = [s for s in by_age(self.shops) if s["aged"] and (years(s, self.week) or 0) >= 10]
         self.aged = aged  # 오래된 집이라는 뒷받침이 있는 집
@@ -161,6 +164,12 @@ class Site:
             return None
         said = [q for q in found["quotes"] if (q["leaf"], q["ai"]) == (best["leaf"], best["ai"])]
         return dict(best, name=LEAVES[best["leaf"]][0], quote=said[0] if said else None)
+
+    def _rare(self) -> dict | None:
+        """영업 중인 식당 가운데 네 주 동안 한 번이라도 나온 곳. never 는 100곳 중 안 나온 곳인데, 나온 몫을 올림해서 적은 쪽으로 말한다."""
+        if not (r := self.now.get("rare")):
+            return None
+        return dict(r, never=100 - math.ceil(r["named"] * 100 / r["open"]))
 
     def _follow(self) -> dict[str, list[tuple[str, list[str]]]]:
         """화환을 받은 뒤 주마다 어느 AI 가 다시 불렀는지."""
@@ -369,16 +378,22 @@ class Site:
         bakeries = [s for s in by_age(self.shops) if s["kind"] == "빵집"]  # 계산대 사진이 빵집이라 그 주에 처음 나온 빵집을 얹는다. 이름만 들어도 빵집이고 짧은 곳부터
         host = min(bakeries, key=lambda s: (not re.search("빵|베이커리|제과|과자", s["name"]), len(s["name"]) > 8), default=self.lead[0])
         says = ribbon_says(host, self.week)[1]
-        found = f" 10곳 중 {past['of_ten']}곳은 한 주 만에 빠져요." if past else ""
+        real = min((s for s in self.lead if s["kind"] == "식당"), key=lambda s: (self.face[self.code(s)] != REAL, len(s["name"]) > 5), default=host)  # 가게 앞 사진과 앞모습이 같고, 간판 이름이 사진 속 휴대폰에 가릴 만큼 짧은 곳
+        found = f" 식당 100곳 중 {self.rare['never']}곳은 4주 동안 한 번도 안 나왔어요." if self.rare else ""
+        found += f" 처음 나온 가게 10곳 중 {past['of_ten']}곳은 한 주 만에 빠져요." if past else ""
         best = self.prize
         found += f" 4주 동안 {best['asked']}번 물어 다 나온 가게는 {'전국에 ' + str(best['full']) + '곳이에요' if best['full'] else '전국에 한 곳도 없어요'}." if best["shops"] else ""
-        found += f" 백년가게 {stars['all']}곳 중 {stars['never']}곳은 한 번도 안 나왔어요." if stars["all"] else ""
         self.write(
             "home.html", "", nav="now", title="화환 왔습니다 - AI 추천에 처음 뜬 동네 가게에 화환 보내기",
             desc=f"챗GPT, 네이버 AI가 이번 주에 처음 추천한 동네 가게 {len(self.shops):,}곳에 화환을 보내 보세요.{found}",
             shops=self.shops, lead=self.lead, old=self.aged, monday=self.monday, got=self.now.get("questions", 0), asked_all=self.now.get("asked", 0), past=past, bed=self.flower_bed(),
             host=host, host_says=says, host_scene=later(small(self.picture(host, self.week, "j"))),
             host_wreath=later(small(sc.bare(self.seed(host), callers(host), "단골 일동", says, gone=self.gone(host), root=self.root, uid="k"))),
+            rare=self.rare, real=real,
+            real_scene=later(small(sc.scene(
+                real["name"], REAL, self.seed(real), callers(real), "단골 일동", ribbon_says(real, self.week)[1], gone=self.gone(real), missed=real.get("missed"),
+                root=self.root, uid="r", title=f"휴대폰 카메라에 비친 {real['name']} 앞에 화환이 서 있는 모습", part=(186, 575),
+            ))),
             kitchen=later(small(sc.scene("엄마네 부엌", sc.fronts("집", None)[0], "home", [], "큰아들", "엄마 밥이 1등", root=self.root, uid="m", title="아파트 현관 앞에 놓인 들꽃 화환"))),
             sharp=re.findall(r'href="(.*?-c\.webp)"', small(self.picture(self.lead[0], self.week, "h0")))[:2],
         )  # fmt: skip
@@ -580,6 +595,7 @@ class Site:
             title="화환 왔습니다 만든 방법",
             desc="처음 나온 가게를 찾는 방법, 영업 중인지 확인하는 방법, 꽃이 시드는 기준, 가게를 내리는 방법을 적어 뒀어요.",
             asked=self.now.get("asked", 0),
+            rare=self.rare,
         )
         self.write("towns.html", "404.html", title="없는 페이지예요", desc="주소가 바뀌었거나 내린 가게예요. 동네별로 다시 찾아보세요.",
                    h1="없는 페이지예요", lead="주소가 바뀌었거나 사장님 부탁으로 내린 가게예요. 아래에서 동네를 골라 보세요.")  # fmt: skip

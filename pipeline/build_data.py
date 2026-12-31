@@ -259,6 +259,8 @@ def make(
         out["hundred"] = hundred.check(answers, listed, book)
         if len(answers) == len(slugs):  # 전국을 다 받은 주에만 「24번 다 나온 가게는 없다」고 말할 수 있다
             out["most"] = often.check(answers, book, past=lambda slug, w: read(api, [slug], w, latest, cache).get(slug))
+            if (counted := data / "open.json").exists():
+                out["rare"] = often.rarely(answers, json.loads(counted.read_text(encoding="utf-8"))["식당"])
     made.parent.mkdir(parents=True, exist_ok=True)
     made.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
     (data / "names" / week).mkdir(parents=True, exist_ok=True)

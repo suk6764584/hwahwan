@@ -1,0 +1,45 @@
+"""설명서에 적은 파일과 줄 번호가 실제 코드와 맞는지 본다. 코드를 고쳐 줄이 밀렸으면 python tests/test_readme.py --fix 로 맞춘다."""
+
+import re, sys, unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+README = ROOT / "README.md"
+# [`site/build.py:357`](site/build.py#L357) `shop_page` 처럼 적은 것
+REF = re.compile(r"\[`([\w./-]+):(\d+)`\]\(([\w./-]+)#L(\d+)\) `(\w+)`")
+
+
+def lines_of(path, name):
+    """그 파일에서 name 을 만드는 줄들. 파이썬의 def 와 class, 자바스크립트의 function 과 const."""
+    made = re.compile(rf"^\s*(?:async )?(?:def|class|function|const|let) {re.escape(name)}\b")
+    return [n for n, line in enumerate((ROOT / path).read_text(encoding="utf-8").splitlines(), 1) if made.match(line)]
+
+
+class Readme(unittest.TestCase):
+    def test_lines_are_where_the_readme_says(self):
+        found = REF.findall(README.read_text(encoding="utf-8"))
+        self.assertGreater(len(found), 15)
+        for path, shown, target, line, name in found:
+            self.assertEqual((path, shown), (target, line))
+            self.assertIn(int(line), lines_of(path, name), f"{path} 의 {name}")
+
+    def test_files_and_pictures_exist(self):
+        for link in re.findall(r"\]\(((?!https?:|\.\./)[^)#]+)", README.read_text(encoding="utf-8")):
+            self.assertTrue((ROOT / link).exists(), link)
+
+
+if __name__ == "__main__":
+    if "--fix" in sys.argv:
+
+        def right(m):
+            path, name = m[1], m[5]
+            at = lines_of(path, name)
+            if not at:
+                raise SystemExit(f"{path} 에 {name} 이 없다")
+            n = min(at, key=lambda x: abs(x - int(m[2])))
+            return f"[`{path}:{n}`]({path}#L{n}) `{name}`"
+
+        README.write_text(REF.sub(right, README.read_text(encoding="utf-8")), encoding="utf-8", newline="\n")
+        print("줄 번호를 맞췄다")
+    else:
+        unittest.main()

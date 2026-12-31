@@ -7,6 +7,7 @@
    5 직접 만들기 이름, 업종, 동네를 넣으면 이번 주 추천에서 찾아 추천한 AI 의 꽃을 꽂는다
    6 보내기     공유 창이나 링크 복사. 적은 말은 주소의 # 뒤에만 있어 서버로 가지 않는다
    7 세우기     휴대폰을 똑바로 세우면 화환이 나타나고 「화환 왔습니다」 하고 말한다
+   8 카메라     진짜 가게를 비추면 그 앞에 화환이 선다. 누를 때 snap.js 를 받아 온다
 
    받는 동안 화면에 알리는 것은 바로 아래 load() 와 teller() 가 맡는다.
    응답이 0.9초 넘게 늦으면 「불러오고 있어요」, 12초를 넘기거나 실패하면 「못 불러왔어요」와 「다시 불러오기」 단추,
@@ -922,30 +923,39 @@ async function paint(x, e, m, multiply = false) {
   }
   x.restore();
 }
-async function photo() {
-  const W = 1080,
-    paper = tag("canvas", { width: W, height: 1440 }),
-    x = paper.getContext("2d"),
-    k = W / 864, // 그림은 864×1152 이고 맨 위 120은 쓰지 않는다(site/scene.py 의 TOP)
-    write = (words, y, size, face, ink) => {
+/* 사진 아래에 붙이는 흰 띠. 누구에게 온 화환인지, 언제 어느 AI 가 추천했는지, 무엇이 그림인지 적는다 */
+const STRIP = 150;
+function strip(x, W, top, drawn) {
+  const write = (words, y, size, face, ink) => {
       x.fillStyle = ink;
       do x.font = `${size}px ${face}`;
       while (x.measureText(words).width > W - 80 && (size -= 2) > 12);
-      x.fillText(words, 40, y);
-    };
+      x.fillText(words, 40, top + y);
+    },
+    home = (location.host + root).replace(/\/$/, "");
+  x.fillStyle = "#fff";
+  x.fillRect(0, top, W, STRIP);
+  write(call(), 60, 46, "ribbon, serif", "#161514");
+  if (data.note) write(`${data.note} 출처: GenRank.com`, 98, 24, "body, Pretendard, sans-serif", "#66625c");
+  write(`${drawn} ${home}`, data.note ? 130 : 102, 24, "body, Pretendard, sans-serif", "#66625c");
+}
+const fontsReady = () => Promise.all(["47px ribbon", "80px sign", "400 24px body", "700 80px body"].map((f) => document.fonts.load(f, now.name + now.say + now.from)));
+const toFile = async (paper, what) => {
+  const it = await new Promise((ok) => paper.toBlob(ok, "image/jpeg", 0.9));
+  return new File([it], `${now.name}_${what}.jpg`, { type: "image/jpeg" });
+};
+async function photo() {
+  const W = 1080,
+    paper = tag("canvas", { width: W, height: 1290 + STRIP }),
+    x = paper.getContext("2d"),
+    k = W / 864; // 그림은 864×1152 이고 맨 위 120은 쓰지 않는다(site/scene.py 의 TOP)
   draw(); // 글자마다 자리가 하나씩인 꼴로 맞춘다
-  await Promise.all(["47px ribbon", "80px sign", "400 24px body", "700 80px body"].map((f) => document.fonts.load(f, now.name + now.say + now.from)));
+  await fontsReady();
   x.fillStyle = "#fff";
-  x.fillRect(0, 0, W, 1440);
+  x.fillRect(0, 0, W, paper.height);
   await paint(x, $(".view .scene"), new DOMMatrix([k, 0, 0, k, 0, -120 * k]));
-  x.fillStyle = "#fff";
-  x.fillRect(0, 1290, W, 150);
-  write(call(), 1350, 46, "ribbon, serif", "#161514");
-  if (data.note) write(`${data.note} 출처: GenRank.com`, 1388, 24, "body, Pretendard, sans-serif", "#66625c");
-  const home = (location.host + root).replace(/\/$/, "");
-  write(`${now.kind === "집" ? "" : "가게 "}그림은 AI로 만들었어요. ${home}`, data.note ? 1420 : 1392, 24, "body, Pretendard, sans-serif", "#66625c");
-  const file = await new Promise((ok) => paper.toBlob(ok, "image/jpeg", 0.9));
-  return new File([file], `${now.name}_화환.jpg`, { type: "image/jpeg" });
+  strip(x, W, 1290, now.kind === "집" ? "그림은 AI로 만들었어요." : "가게 그림은 AI로 만들었어요.");
+  return toFile(paper, "화환");
 }
 const canGiveFile = () => {
   try {
@@ -954,36 +964,43 @@ const canGiveFile = () => {
     return false;
   }
 };
+/* 만든 사진을 건넨다. 공유 창이 있으면 공유 창으로, 컴퓨터에서는 파일로, 카톡 안의 브라우저처럼 둘 다 안 되는 곳에서는 길게 눌러 저장하게 띄운다.
+   무엇을 했는지 돌려준다. 공유하다 그만두면 AbortError 를 던진다 */
+const hand = async (file) => {
+  if (canGiveFile()) {
+    await navigator.share({ files: [file] });
+    return "보냈어요.";
+  }
+  const src = URL.createObjectURL(file);
+  if (matchMedia("(pointer: fine)").matches) {
+    tag("a", { href: src, download: file.name }).click();
+    return "사진을 저장했어요.";
+  }
+  const shut = tag("button", { type: "button", className: "btn", textContent: "닫기", onclick: () => box.remove() }),
+    box = tag(
+      "dialog",
+      { className: "sheet" },
+      tag("div", { className: "bar-top" }, tag("h2", { textContent: "사진을 길게 눌러 저장하세요" }), shut),
+      tag("img", { src, alt: `${call()}. 리본 문구는 ${now.say}` }),
+    );
+  box.dataset.photoBox = "";
+  document.body.append(box);
+  box.showModal();
+  return "";
+};
+/* 건넨 화환은 보낸 화환에 담고 무엇을 했는지 알린다 */
+const handed = (done) => {
+  if (!done) return;
+  store(done);
+  if (after.hidden) toast(done);
+};
 $$("[data-photo]").forEach((b) => {
   if (canGiveFile()) b.textContent = "사진으로 보내기";
   b.addEventListener("click", async () => {
     if (blocked()) return;
     b.disabled = true;
     try {
-      const file = await photo(),
-        src = URL.createObjectURL(file);
-      let done = "사진을 저장했어요.";
-      if (canGiveFile()) {
-        await navigator.share({ files: [file] });
-        done = "보냈어요.";
-      } else if (matchMedia("(pointer: fine)").matches) tag("a", { href: src, download: file.name }).click();
-      else {
-        done = ""; // 카톡 안의 브라우저처럼 공유도 저장도 안 되는 곳
-        const shut = tag("button", { type: "button", className: "btn", textContent: "닫기", onclick: () => box.remove() }),
-          box = tag(
-            "dialog",
-            { className: "sheet" },
-            tag("div", { className: "bar-top" }, tag("h2", { textContent: "사진을 길게 눌러 저장하세요" }), shut),
-            tag("img", { src, alt: `${call()}. 리본 문구는 ${now.say}` }),
-          );
-        box.dataset.photoBox = "";
-        document.body.append(box);
-        box.showModal();
-      }
-      if (done) {
-        store(done);
-        if (after.hidden) toast(done);
-      }
+      handed(await hand(await photo()));
     } catch (e) {
       if (e.name !== "AbortError") toast("사진을 만들지 못했어요. 잠시 뒤 다시 눌러 주세요.");
     }
@@ -1079,12 +1096,54 @@ $("[data-close]", stand).addEventListener("click", shut);
 addEventListener("keydown", (e) => {
   if (e.key === "Escape" && stand.hasAttribute("open")) shut();
 });
-/* 첫 화면의 「세워 보기」로 들어왔을 때 */
-const standNow = () => {
-  if (location.hash !== "#stand") return;
-  history.replaceState(null, "", location.pathname);
-  open($("[data-stand]"));
+
+/* 8. 카메라. 진짜 가게를 비추면 그 앞에 화환이 선다. 움직임은 모두 snap.js 에 있고 여기서는 그림을 건네고 사진을 받는다 */
+const camera = $("[data-snap]");
+let lens;
+/* 바탕이 없는 화환. 종이로 뽑을 때 쓰는 그림(.paper .bare, 130 40 600 1090)을 그대로 옮긴다 */
+const wreath = async () => {
+  const k = 1.4,
+    c = tag("canvas", { width: 600 * k, height: 1090 * k });
+  draw();
+  await fontsReady();
+  await paint(c.getContext("2d"), $(".paper .bare"), new DOMMatrix([k, 0, 0, k, -130 * k, -40 * k]));
+  return c;
 };
-addEventListener("hashchange", standNow);
-standNow();
+/* 화환을 뺀 가게 그림. 사진이 없어도 해 볼 수 있게 한다 */
+const front = async () => {
+  const c = tag("canvas", { width: 864, height: 1032 });
+  for (const e of $(".view .scene").children) if (!e.matches("[data-wreath]")) await paint(c.getContext("2d"), e, new DOMMatrix([1, 0, 0, 1, 0, -120]));
+  return c;
+};
+const finish = async (shot, shut) => {
+  const paper = tag("canvas", { width: shot.width, height: shot.height + STRIP }),
+    x = paper.getContext("2d");
+  x.drawImage(shot, 0, 0);
+  strip(x, shot.width, shot.height, "화환은 사진에 얹은 그림이에요.");
+  const done = await hand(await toFile(paper, "가게앞"));
+  shut();
+  handed(done);
+};
+const aim = async (start) => {
+  if (blocked()) return;
+  try {
+    lens ||= import(new URL(`${root}static/snap.js`, document.baseURI)).then((m) => m.snap(camera, { wreath, front, finish }));
+    await (await lens).open(start);
+  } catch {
+    lens = null;
+    toast("카메라 화면을 못 불러왔어요. 잠시 뒤 다시 눌러 주세요.");
+  }
+};
+if (canGiveFile()) $("[data-keep]", camera).textContent = "사진 보내기";
+$$("[data-camera]").forEach((b) => b.addEventListener("click", () => aim(matchMedia("(pointer: coarse)").matches)));
+
+/* 첫 화면의 「세워 보기」(#stand)와 「가게 앞에 세우기」(#snap)로 들어왔을 때 */
+const fromHome = () => {
+  const go = { "#stand": () => open($("[data-stand]")), "#snap": () => aim(false) }[location.hash];
+  if (!go) return;
+  history.replaceState(null, "", location.pathname);
+  go();
+};
+addEventListener("hashchange", fromHome);
+fromHome();
 })();

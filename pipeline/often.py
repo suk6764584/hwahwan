@@ -1,4 +1,6 @@
-"""네 주 동안 같은 질문을 AI 여섯에게 스물네 번 했을 때 빠짐없이 나온 가게가 있는지 센다. 첫 화면 「AI 추천 개근상」 자료다.
+"""네 주 동안 한 번이라도 나온 식당은 얼마나 되는지(rarely), 빠짐없이 나온 가게는 있는지(check).
+
+네 주 동안 같은 질문을 AI 여섯에게 스물네 번 했을 때 빠짐없이 나온 가게가 있는지 센다. 첫 화면 「AI 추천 개근상」 자료다.
 
 GenRank.com 답에는 최근 네 주 동안 AI 마다 몇 번 물었고 몇 번 나왔는지(cells_4w)가 딸려 온다. GenRank.com 화면은 질문 하나씩 보여 주므로,
 스물네 번 다 나온 집이 전국에 있는지는 질문 476개의 답을 모두 모아 세어 봐야 안다. 2026년 12월 27일까지는 한 곳도 없고, 스물세 번이 네 곳이다.
@@ -60,6 +62,19 @@ def check(answers: dict, book: names.Book, most: int = 4, past=None) -> dict:
             shops.append({**s, "days": _days(answers[slug], slug, i, past)})
     full = sum(b[0] == b[1] == asked for b in best.values())
     return dict(asked=asked, names=len(best), top=top, at_top=len(first), full=full, shops=shops)
+
+
+def rarely(answers: dict, restaurants: int) -> dict:
+    """영업 중인 식당(open) 가운데 네 주 동안 한 번이라도 추천에 나온 곳은 많아야 몇 곳(named)인지. restaurants 는 make_book.py 가 센 식당 수다.
+    나온 이름을 모두 서로 다른 식당으로 쳐서 많은 쪽으로 센다. 인허가 자료와 이름이 안 맞은 집도 여기 들어간다."""
+    named = {
+        c["entity_id"]
+        for slug, a in answers.items()
+        if slug.startswith("places-dining")
+        for c in (a.get("cells_4w") or {}).get("cells", [])
+        if c["mentions"]
+    }
+    return dict(open=restaurants, named=len(named))
 
 
 def _shop(a: dict, slug: str, region: str, i: str, got: dict, book: names.Book) -> dict | None:
