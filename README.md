@@ -2,7 +2,8 @@
 
 AI 추천에 처음 뜬 동네 가게를 매주 찾아서, 단골이 사장님께 축하 화환을 보낼 수 있게 만든 사이트입니다.
 
-사이트: https://suk6764584.github.io/hwahwan/
+- 사이트: https://suk6764584.github.io/hwahwan/
+- 시연 영상(1분): https://www.youtube.com/watch?v=BiEe7kc8bYY
 
 ![첫 화면](docs/home.jpg)
 
