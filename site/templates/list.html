@@ -1,0 +1,46 @@
+{# 동네, 질문, 업종, 영업 허가로 묶은 쪽이 함께 쓰는 틀 #}
+{% extends "base.html" %}
+{% block main %}
+<div class="wrap head">
+{% if kick %}<p class="kick">{{ kick }}</p>{% endif %}
+<h1>{{ h1 }}</h1>
+<p class="lead">{{ lead }}</p>
+{{ p.source(source.what, source.href) }}
+</div>
+{{ p.street(shops, week, "l") }}
+{% if table %}
+<section>
+<div class="wrap">
+<h2>전체 목록</h2>
+<table class="list">
+<thead><tr><th>가게</th><th>영업 허가</th><th>추천한 AI</th></tr></thead>
+<tbody>
+{% for s in table %}
+<tr><td><a href="{{ link(s) }}">{{ s.name }}</a></td><td class="yr">{{ s.open[:4] }}</td><td><a href="{{ ask(s) }}">{{ who(callers(s), tail=false) }}</a></td></tr>
+{% endfor %}
+</tbody>
+</table>
+{{ p.source(source.what, source.href) }}
+</div>
+</section>
+{% if stars %}
+<section>
+<div class="wrap">
+<h2>{{ town(stars[0]).name }} 백년가게 {{ stars | length }}곳</h2>
+<p class="lead">들꽃은 최근 4주 추천에 없는 가게, 시든 꽃은 이번 주에 빠진 가게예요.</p>
+{{ p.star_rows(stars) }}
+{{ p.star_source() }}
+</div>
+</section>
+{% endif %}
+<section>
+<div class="wrap">
+<h2>AI에 물어본 질문</h2>
+<ul class="plain">
+{% for a in asks %}<li><a href="{{ root }}q/{{ a.leaf }}--{{ a.region }}/">{{ a.q }}</a> <span class="note">{{ a.count }}곳</span></li>
+{% endfor %}</ul>
+</div>
+</section>
+{% endif %}
+{% if rows %}<div class="wrap" style="padding-top:40px">{{ p.by_year(rows) }}</div>{% endif %}
+{% endblock %}

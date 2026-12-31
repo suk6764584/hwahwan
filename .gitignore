@@ -1,0 +1,8 @@
+cache/
+dist/
+.fonts_src/
+.env
+__pycache__/
+*.pyc
+raw/
+ref/

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="wrap head">
+<h1>{{ h1 }}</h1>
+<p class="lead">{{ lead }}</p>
+{{ p.towns() }}
+{{ p.source() }}
+</div>
+{% endblock %}

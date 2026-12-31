@@ -1,0 +1,23 @@
+{# 백년가게 한 곳. 추천에 나온 적이 없으면 들꽃, 있으면 그 AI의 꽃 #}
+{% extends "shop.html" %}
+{% block give %}<p class="kick">{{ about(s) }}, 백년가게</p><h1>{{ s.name }}에<br>화환 보내기</h1><p class="lead">{{ line }}</p>{% endblock %}
+{% block view %}{{ star_picture(s, "a") }}{% endblock %}
+{% block look %}찾아본 결과 보기{% endblock %}
+{% block told %}
+<section id="said">
+<h2>AI 추천 확인 결과</h2>
+<dl class="facts">
+<dt>이번 주</dt><dd>{{ who(s.now) ~ " 추천" if s.now else "없음" }}</dd>
+<dt>최근 4주</dt><dd>{{ who(s.month) ~ " 추천" if s.month else "없음" }}</dd>
+<dt>확인한 답변</dt><dd>{{ looked }}개, {{ span(week) }}</dd>
+<dt>주소</dt><dd>{{ s.addr }}</dd>
+{% if s.open %}<dt>영업 허가</dt><dd>{{ s.open[:4] }}년</dd>{% endif %}
+<dt>백년가게 명단</dt><dd><a href="{{ stars_from }}">소상공인시장진흥공단</a>, 2026년 8월 20일</dd>
+</dl>
+<h3 class="sub">확인한 질문</h3>
+<ul class="plain">
+{% for slug, q in asks %}<li><a href="{{ gen }}/q/{{ slug }}">{{ q }}</a></li>
+{% endfor %}</ul>
+{{ p.source(town(s).name ~ " 지수", gen ~ "/r/" ~ s.region) }}
+</section>
+{% endblock %}

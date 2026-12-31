@@ -1,0 +1,367 @@
+{
+ "week": "2026-12-27",
+ "preview": true,
+ "questions": 1,
+ "regions": {
+  "seoul-seodaemun": {
+   "name": "신촌",
+   "full": "서울특별시 서대문구",
+   "sido": "서울"
+  }
+ },
+ "shops": [
+  {
+   "slug": "어구생",
+   "name": "어구생",
+   "region": "seoul-seodaemun",
+   "leaf": "places-dining-korean",
+   "leaf_name": "한식당",
+   "kind": "식당",
+   "open": "2025-10-14",
+   "addr": "서울특별시 서대문구 연희로 188-1",
+   "names": 64,
+   "q": "신촌 한식 맛집 추천해 줘",
+   "ais": [
+    {
+     "id": "naver-aitab",
+     "quote": "화덕에 구운 고등어구이 솥밥은 16,000원이고, 화덕에 구운 가자미구이 솥밥도 16,000원입니다.",
+     "leaf": "places-dining-korean"
+    }
+   ],
+   "before_weeks": 3,
+   "hundred": false,
+   "aged": false
+  },
+  {
+   "slug": "고미정-연희본점",
+   "name": "고미정 연희본점",
+   "region": "seoul-seodaemun",
+   "leaf": "places-dining-korean",
+   "leaf_name": "한식당",
+   "kind": "식당",
+   "open": "2015-11-02",
+   "addr": "서울특별시 서대문구 연희로26길 28",
+   "names": 64,
+   "q": "신촌 한식 맛집 추천해 줘",
+   "ais": [
+    {
+     "id": "naver-aitab",
+     "quote": "이천쌀밥정식은 20,000원이고, 고사리소불고기정식은 23,000원입니다.",
+     "leaf": "places-dining-korean"
+    }
+   ],
+   "before_weeks": 3,
+   "hundred": false,
+   "aged": false
+  },
+  {
+   "slug": "양은이네-아현점",
+   "name": "양은이네 아현점",
+   "region": "seoul-seodaemun",
+   "leaf": "places-dining-korean",
+   "leaf_name": "한식당",
+   "kind": "식당",
+   "open": "2026-09-04",
+   "addr": "서울특별시 서대문구 신촌로 235",
+   "names": 64,
+   "q": "신촌 한식 맛집 추천해 줘",
+   "ais": [
+    {
+     "id": "naver-aitab",
+     "quote": "맑은 동태탕은 2인 소자가 24,000원이고, 알곤이찜은 2인 소자가 28,000원입니다.",
+     "leaf": "places-dining-korean"
+    }
+   ],
+   "before_weeks": 3,
+   "hundred": false,
+   "aged": false
+  },
+  {
+   "slug": "보기수제비",
+   "name": "보기수제비",
+   "region": "seoul-seodaemun",
+   "leaf": "places-dining-korean",
+   "leaf_name": "한식당",
+   "kind": "식당",
+   "open": "1971-08-01",
+   "names": 64,
+   "q": "신촌 한식 맛집 추천해 줘",
+   "ais": [
+    {
+     "id": "naver-aitab",
+     "quote": "수제비와 김밥을 파는 오래된 집입니다.",
+     "leaf": "places-dining-korean"
+    }
+   ],
+   "before_weeks": 3,
+   "hundred": false,
+   "aged": true
+  },
+  {
+   "slug": "보기다방",
+   "name": "보기다방",
+   "region": "seoul-seodaemun",
+   "leaf": "places-cafes",
+   "leaf_name": "카페",
+   "kind": "카페",
+   "open": "2019-03-02",
+   "names": 64,
+   "q": "신촌 카페 추천해 줘",
+   "ais": [
+    {
+     "id": "claude",
+     "quote": "",
+     "leaf": "places-cafes"
+    },
+    {
+     "id": "gemini",
+     "quote": "",
+     "leaf": "places-cafes"
+    }
+   ],
+   "before_weeks": 3,
+   "hundred": false,
+   "aged": false
+  },
+  {
+   "slug": "보기과자점",
+   "name": "보기과자점",
+   "region": "seoul-seodaemun",
+   "leaf": "places-cafes",
+   "leaf_name": "카페",
+   "kind": "빵집",
+   "open": "1983-05-01",
+   "names": 64,
+   "q": "신촌 카페 추천해 줘",
+   "ais": [
+    {
+     "id": "naver-briefing",
+     "quote": "",
+     "leaf": "places-dining"
+    },
+    {
+     "id": "google-overview",
+     "quote": "",
+     "leaf": "places-cafes"
+    },
+    {
+     "id": "chatgpt",
+     "quote": "",
+     "leaf": "places-cafes"
+    }
+   ],
+   "before_weeks": 3,
+   "hundred": false,
+   "aged": false
+  },
+  {
+   "slug": "보기헤어",
+   "name": "보기헤어",
+   "region": "seoul-seodaemun",
+   "leaf": "services-beauty-hair",
+   "leaf_name": "미용실",
+   "kind": "미용실",
+   "open": "2001-05-01",
+   "names": 64,
+   "q": "신촌 미용실 추천해 줘",
+   "ais": [
+    {
+     "id": "naver-aitab",
+     "quote": "",
+     "leaf": "services-beauty-hair"
+    },
+    {
+     "id": "gemini",
+     "quote": "",
+     "leaf": "services-beauty-hair"
+    }
+   ],
+   "before_weeks": 3,
+   "hundred": false,
+   "aged": false
+  },
+  {
+   "slug": "보기네일",
+   "name": "보기네일",
+   "region": "seoul-seodaemun",
+   "leaf": "services-beauty-nails",
+   "leaf_name": "네일샵",
+   "kind": "네일샵",
+   "open": "2021-05-01",
+   "names": 64,
+   "q": "신촌 네일샵 추천해 줘",
+   "ais": [
+    {
+     "id": "chatgpt",
+     "quote": "",
+     "leaf": "services-beauty-nails"
+    }
+   ],
+   "before_weeks": 3,
+   "hundred": false,
+   "aged": false
+  }
+ ],
+ "still": {
+  "d8ac64aa": [
+   "google-overview"
+  ],
+  "9246d68d": [
+   "chatgpt"
+  ]
+ },
+ "asks": {
+  "places-dining-korean--seoul-seodaemun": "신촌 한식 맛집 추천해 줘",
+  "places-dining--seoul-seodaemun": "신촌 맛집 추천해 줘",
+  "places-cafes--seoul-seodaemun": "신촌 카페 추천해 줘"
+ },
+ "hundred": {
+  "all": 5,
+  "never": 2,
+  "near": 1,
+  "looked": {
+   "seoul-seodaemun": 48
+  },
+  "shops": [
+   {
+    "slug": "보기면옥",
+    "name": "보기면옥",
+    "region": "seoul-seodaemun",
+    "towns": [
+     "seoul-seodaemun"
+    ],
+    "kind": "식당",
+    "open": "1968-03-02",
+    "addr": "서울 서대문구 보기길 1",
+    "now": [],
+    "month": []
+   },
+   {
+    "slug": "보기제과",
+    "name": "보기제과",
+    "region": "seoul-seodaemun",
+    "towns": [
+     "seoul-seodaemun"
+    ],
+    "kind": "빵집",
+    "open": "1979-05-01",
+    "addr": "서울 서대문구 보기길 1",
+    "now": [],
+    "month": []
+   },
+   {
+    "slug": "보기설렁탕",
+    "name": "보기설렁탕",
+    "region": "seoul-seodaemun",
+    "towns": [
+     "seoul-seodaemun"
+    ],
+    "kind": "식당",
+    "open": "1972-03-02",
+    "addr": "서울 서대문구 보기길 1",
+    "now": [
+     "naver-aitab"
+    ],
+    "month": [
+     "naver-aitab",
+     "chatgpt"
+    ]
+   },
+   {
+    "slug": "보기국밥",
+    "name": "보기국밥",
+    "region": "seoul-seodaemun",
+    "towns": [
+     "seoul-seodaemun"
+    ],
+    "kind": "식당",
+    "open": "",
+    "addr": "서울 서대문구 보기길 1",
+    "now": [],
+    "month": [
+     "claude"
+    ]
+   }
+  ]
+ },
+ "reads": {
+  "all": {
+   "식당": {
+    "naver-aitab": [
+     40,
+     [
+      [
+       "네이버 플레이스",
+       40
+      ]
+     ]
+    ],
+    "chatgpt": [
+     20,
+     [
+      [
+       "다이닝코드",
+       12
+      ],
+      [
+       "당근",
+       3
+      ]
+     ]
+    ]
+   },
+   "카페": {
+    "chatgpt": [
+     10,
+     [
+      [
+       "당근",
+       6
+      ]
+     ]
+    ]
+   }
+  },
+  "seoul-seodaemun": {
+   "식당": {
+    "naver-aitab": [
+     40,
+     [
+      [
+       "네이버 플레이스",
+       40
+      ]
+     ]
+    ],
+    "chatgpt": [
+     20,
+     [
+      [
+       "다이닝코드",
+       12
+      ],
+      [
+       "당근",
+       3
+      ]
+     ]
+    ]
+   },
+   "카페": {
+    "chatgpt": [
+     10,
+     [
+      [
+       "당근",
+       6
+      ]
+     ]
+    ]
+   }
+  }
+ },
+ "since": {
+  "식당": "2026-12-06",
+  "카페": "2026-10-25"
+ }
+}

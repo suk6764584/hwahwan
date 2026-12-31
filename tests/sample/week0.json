@@ -1,0 +1,262 @@
+{
+ "week": "2026-12-20",
+ "preview": true,
+ "regions": {
+  "seoul-seodaemun": {
+   "name": "신촌",
+   "full": "서울특별시 서대문구",
+   "sido": "서울"
+  }
+ },
+ "shops": [
+  {
+   "slug": "지난국밥",
+   "name": "지난국밥",
+   "region": "seoul-seodaemun",
+   "leaf": "places-dining-korean",
+   "leaf_name": "한식당",
+   "kind": "식당",
+   "open": "1979-03-01",
+   "names": 64,
+   "q": "신촌 한식 맛집 추천해 줘",
+   "ais": [
+    {
+     "id": "naver-aitab",
+     "quote": "",
+     "leaf": "places-dining-korean"
+    }
+   ],
+   "before_weeks": 3,
+   "hundred": false,
+   "aged": true
+  },
+  {
+   "slug": "지난냉면",
+   "name": "지난냉면",
+   "region": "seoul-seodaemun",
+   "leaf": "places-dining-korean",
+   "leaf_name": "한식당",
+   "kind": "식당",
+   "open": "1985-03-01",
+   "names": 64,
+   "q": "신촌 한식 맛집 추천해 줘",
+   "ais": [
+    {
+     "id": "naver-briefing",
+     "quote": "",
+     "leaf": "places-dining-korean"
+    },
+    {
+     "id": "google-overview",
+     "quote": "",
+     "leaf": "places-dining-korean"
+    }
+   ],
+   "before_weeks": 3,
+   "hundred": false,
+   "aged": false
+  },
+  {
+   "slug": "지난분식",
+   "name": "지난분식",
+   "region": "seoul-seodaemun",
+   "leaf": "places-dining-korean",
+   "leaf_name": "한식당",
+   "kind": "식당",
+   "open": "1998-03-01",
+   "names": 64,
+   "q": "신촌 한식 맛집 추천해 줘",
+   "ais": [
+    {
+     "id": "chatgpt",
+     "quote": "",
+     "leaf": "places-dining-korean"
+    }
+   ],
+   "before_weeks": 3,
+   "hundred": false,
+   "aged": false
+  },
+  {
+   "slug": "지난손칼국수",
+   "name": "지난손칼국수",
+   "region": "seoul-seodaemun",
+   "leaf": "places-dining-korean",
+   "leaf_name": "한식당",
+   "kind": "식당",
+   "open": "2003-03-01",
+   "names": 64,
+   "q": "신촌 한식 맛집 추천해 줘",
+   "ais": [
+    {
+     "id": "claude",
+     "quote": "",
+     "leaf": "places-dining-korean"
+    },
+    {
+     "id": "naver-aitab",
+     "quote": "",
+     "leaf": "places-dining-korean"
+    }
+   ],
+   "before_weeks": 3,
+   "hundred": false,
+   "aged": false
+  }
+ ],
+ "still": {},
+ "asks": {
+  "places-dining-korean--seoul-seodaemun": "신촌 한식 맛집 추천해 줘",
+  "places-dining--seoul-seodaemun": "신촌 맛집 추천해 줘",
+  "places-cafes--seoul-seodaemun": "신촌 카페 추천해 줘"
+ },
+ "hundred": {
+  "all": 5,
+  "never": 2,
+  "near": 1,
+  "looked": {
+   "seoul-seodaemun": 48
+  },
+  "shops": [
+   {
+    "slug": "보기면옥",
+    "name": "보기면옥",
+    "region": "seoul-seodaemun",
+    "towns": [
+     "seoul-seodaemun"
+    ],
+    "kind": "식당",
+    "open": "1968-03-02",
+    "addr": "서울 서대문구 보기길 1",
+    "now": [],
+    "month": []
+   },
+   {
+    "slug": "보기제과",
+    "name": "보기제과",
+    "region": "seoul-seodaemun",
+    "towns": [
+     "seoul-seodaemun"
+    ],
+    "kind": "빵집",
+    "open": "1979-05-01",
+    "addr": "서울 서대문구 보기길 1",
+    "now": [],
+    "month": []
+   },
+   {
+    "slug": "보기설렁탕",
+    "name": "보기설렁탕",
+    "region": "seoul-seodaemun",
+    "towns": [
+     "seoul-seodaemun"
+    ],
+    "kind": "식당",
+    "open": "1972-03-02",
+    "addr": "서울 서대문구 보기길 1",
+    "now": [
+     "naver-aitab"
+    ],
+    "month": [
+     "naver-aitab",
+     "chatgpt"
+    ]
+   },
+   {
+    "slug": "보기국밥",
+    "name": "보기국밥",
+    "region": "seoul-seodaemun",
+    "towns": [
+     "seoul-seodaemun"
+    ],
+    "kind": "식당",
+    "open": "",
+    "addr": "서울 서대문구 보기길 1",
+    "now": [],
+    "month": [
+     "claude"
+    ]
+   }
+  ]
+ },
+ "reads": {
+  "all": {
+   "식당": {
+    "naver-aitab": [
+     40,
+     [
+      [
+       "네이버 플레이스",
+       40
+      ]
+     ]
+    ],
+    "chatgpt": [
+     20,
+     [
+      [
+       "다이닝코드",
+       12
+      ],
+      [
+       "당근",
+       3
+      ]
+     ]
+    ]
+   },
+   "카페": {
+    "chatgpt": [
+     10,
+     [
+      [
+       "당근",
+       6
+      ]
+     ]
+    ]
+   }
+  },
+  "seoul-seodaemun": {
+   "식당": {
+    "naver-aitab": [
+     40,
+     [
+      [
+       "네이버 플레이스",
+       40
+      ]
+     ]
+    ],
+    "chatgpt": [
+     20,
+     [
+      [
+       "다이닝코드",
+       12
+      ],
+      [
+       "당근",
+       3
+      ]
+     ]
+    ]
+   },
+   "카페": {
+    "chatgpt": [
+     10,
+     [
+      [
+       "당근",
+       6
+      ]
+     ]
+    ]
+   }
+  }
+ },
+ "since": {
+  "식당": "2026-12-06",
+  "카페": "2026-10-25"
+ }
+}

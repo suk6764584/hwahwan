@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="wrap page" data-page>
+<div class="name">
+<div class="give"><h1>단골집에<br>화환 보내기</h1><p class="lead">가게 이름을 적으면 간판에 들어가요. 동네를 고르면 AI 추천에 있는 가게인지도 찾아 드려요.</p></div>
+<div class="got"><p class="kick"><b data-from></b> 님이 보냈어요</p><h1 data-title>화환 왔습니다</h1><p class="lead" data-found2></p></div>
+</div>
+<div class="view">{{ front }}<p class="note">실제 가게 사진이 아니에요. <button type="button" class="link give-in" data-face>가게 모습 바꾸기</button></p></div>
+<div class="side">
+<div class="give">
+<form class="rib" onsubmit="return false">
+<fieldset><legend>업종</legend><div class="picks">
+{% for k in kinds %}<button type="button" data-kind="{{ k }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ "우리 집" if k == "집" else k }}</button>
+{% endfor %}</div></fieldset>
+<fieldset><label class="t" for="name">가게 이름</label><input id="name" type="text" maxlength="14" autocomplete="off" spellcheck="false" placeholder="14자까지"></fieldset>
+<fieldset data-townbox><label class="t" for="town">동네</label>
+<select id="town"><option value="">선택 안 함</option>
+{% for sido, places in all_towns %}<optgroup label="{{ sido }}">{% for t in places %}<option value="{{ t.key }}">{{ t.name }}</option>{% endfor %}</optgroup>
+{% endfor %}</select>
+<p class="note" style="margin-top:10px" role="status" data-found>동네를 고르면 AI 추천에서 찾아 드려요.</p></fieldset>
+{{ p.ribbon_form(says, says[0]) }}
+</form>
+{{ p.send_buttons() }}
+</div>
+<div class="got"><div class="acts"><button class="btn main" data-thanks>감사 인사 보내기</button><button class="btn" data-print>인쇄하기</button><a class="btn" href="{{ root }}">다른 가게 보기</a></div></div>
+</div>
+</div>
+{{ p.stand() }}
+{% endblock %}
+{% block paper %}{{ p.paper(wreath) }}{% endblock %}

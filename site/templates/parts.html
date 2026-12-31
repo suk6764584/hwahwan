@@ -1,0 +1,130 @@
+{# 여러 쪽에서 함께 쓰는 조각 #}
+
+{% macro source(what="지역 지수", href=gen ~ "/r", weeks=none) -%}
+<p class="src">출처: <a href="{{ href }}">GenRank.com {{ what }}</a>, {{ weeks or when(week) }}</p>
+{%- endmacro %}
+
+{# 옆으로 넘기는 가게들. 카드마다 그 이름이 나온 답변의 GenRank.com 쪽과 측정한 날을 단다 #}
+{% macro street(shops, of, tag, eager=4, main=false, heading="가게") -%}
+<h2 class="sr">{{ heading }}</h2>
+<div class="street" data-slides>
+{% for s in shops %}
+<article class="shop">
+<a class="pic" href="{{ link(s) }}" tabindex="-1" aria-hidden="true">{{ picture(s, of, tag ~ loop.index0, lazy=loop.index0 >= eager) }}</a>
+<h3>{{ s.name }}</h3>
+<p>{{ about(s) }}<br>
+{% set late = after(s) %}
+{% if late %}<a href="{{ ask(s) }}">{{ when(late[-1][0]) }}</a>, {{ who(late[-1][1]) ~ " 또 추천" if late[-1][1] else "추천에서 빠짐" }}
+{% else %}<a href="{{ ask(s) }}">{{ who(callers(s), tail=false) }} 추천</a>, {{ when(of) }}
+{% endif %}</p>
+<a class="btn{{ ' main' if main }}" href="{{ link(s) }}">화환 보내기</a>
+</article>
+{% endfor %}
+</div>
+{% if shops | length > 1 %}
+<div class="wrap turn"><span class="note" data-count></span><span><button class="btn" data-prev>이전</button> <button class="btn" data-next>다음</button></span></div>
+{% endif %}
+{%- endmacro %}
+
+{# 백년가게 #}
+{% macro star_source() -%}
+<p class="src">출처: <a href="{{ gen }}/r">GenRank.com 지역 지수</a>, {{ span(week) }}. <a href="{{ stars_from }}">소상공인시장진흥공단 백년가게 명단</a>, 2026년 8월 20일</p>
+{%- endmacro %}
+
+{% macro star_street(shops, tag) -%}
+<h2 class="sr">추천에 없는 백년가게</h2>
+<div class="street" data-slides>
+{% for s in shops %}
+<article class="shop">
+<a class="pic" href="{{ star_link(s) }}" tabindex="-1" aria-hidden="true">{{ star_picture(s, tag ~ loop.index0, lazy=true) }}</a>
+<h3>{{ s.name }}</h3>
+<p>{{ about(s) }}<br><a href="{{ gen }}/q/{{ star_asks(s)[0][0] }}">AI 답변 {{ star_looked(s) }}개</a>에 없음, {{ span(week) }}</p>
+<a class="btn" href="{{ star_link(s) }}">화환 보내기</a>
+</article>
+{% endfor %}
+</div>
+{% if shops | length > 1 %}
+<div class="wrap turn"><span class="note" data-count></span><span><button class="btn" data-prev>이전</button> <button class="btn" data-next>다음</button></span></div>
+{% endif %}
+{%- endmacro %}
+
+{% macro star_rows(shops) -%}
+<ul class="years stars">
+{% for s in shops %}
+<li><a class="row" href="{{ star_link(s) }}"><b>{% for a in s.month or ["wild"] %}<img src="{{ root }}static/img/f-{{ a }}{{ "-dry" if s.month and a not in s.now }}.webp" alt="{{ ai[a] if s.month else "들꽃" }}" width="34" height="34" loading="lazy">{% endfor %}</b><strong>{{ s.name }}</strong><span>{{ about(s) }}{{ ", " ~ who(s.now, tail=false) ~ " 추천" if s.now else ", 이번 주에 빠짐" if s.month }}</span></a><a class="ref" href="{{ gen }}/q/{{ star_asks(s)[0][0] }}">AI 답변</a></li>
+{% endfor %}
+</ul>
+{%- endmacro %}
+
+{# AI마다 어디를 출처로 다는지 #}
+{% macro soils(rows, what) -%}
+{% if rows %}
+<section id="soil">
+<h2>AI는 어디를 보고 추천할까</h2>
+<p class="lead">{{ what }}{{ "를" if what.endswith("카페") else "을" }} 추천할 때 AI가 단 출처예요. 가게 정보가 여기 맞게 올라와 있는지 확인해 보세요.</p>
+<ul class="said soil">
+{% for r in rows %}
+<li><img src="{{ root }}static/img/f-{{ r.id }}.webp" alt="{{ flowers[r.id] }}" width="56" height="56" loading="lazy"><div><b>{{ ai[r.id] }}</b><p>{% for t in r.top %}{{ t.name }} {{ t.share }}%{{ ", " if not loop.last }}{% endfor %}</p></div></li>
+{% endfor %}
+</ul>
+<p class="note" style="margin-top:16px">가격이나 영업시간이 틀렸다면 <a href="https://smartplace.naver.com/">네이버 스마트플레이스</a>, <a href="https://business.google.com/">구글 비즈니스 프로필</a>에서 고칠 수 있어요.</p>
+</section>
+{% endif %}
+{%- endmacro %}
+
+{# 영업 허가가 이른 순서의 글 목록 #}
+{% macro by_year(shops) -%}
+<ul class="years">
+{% for s in shops %}
+<li>
+<a class="row" href="{{ link(s) }}"><b>{{ s.open[:4] }}</b><strong>{{ s.name }}</strong><span>{{ town(s).name }} {{ s.leaf_name }}{{ ", " ~ years(s, week) ~ "년 만에 처음" if s.aged and years(s, week) >= 2 }}</span></a>
+<a class="ref" href="{{ ask(s) }}">AI 답변</a>
+</li>
+{% endfor %}
+</ul>
+{%- endmacro %}
+
+{# 동네와 업종 고르기. 숫자는 이번 주 처음 나온 가게 수 #}
+{% macro towns() -%}
+<div class="towns">
+{% for sido, places in towns_by_sido %}
+<dl><dt>{{ sido }}</dt><dd>{% for t in places %}<a href="{{ root }}r/{{ t.key }}/">{{ t.name }}<small>{{ t.count }}</small></a>{% endfor %}</dd></dl>
+{% endfor %}
+<dl><dt>업종</dt><dd>{% for k in kinds_now %}<a href="{{ root }}c/{{ k.key }}/">{{ k.name }}<small>{{ k.count }}</small></a>{% endfor %}</dd></dl>
+</div>
+{%- endmacro %}
+
+{% macro ribbon_form(says, first) -%}
+<fieldset><legend>리본 문구</legend><div class="picks">
+{% for t in says %}<button type="button" data-say="{{ t }}" aria-pressed="{{ 'true' if t == first else 'false' }}">{{ t }}</button>
+{% endfor %}</div></fieldset>
+<fieldset><label class="t" for="say">직접 입력</label><input id="say" type="text" maxlength="14" autocomplete="off" spellcheck="false" placeholder="14자까지"></fieldset>
+<fieldset><label class="t" for="from">보내는 분</label><input id="from" type="text" maxlength="12" autocomplete="off" spellcheck="false" placeholder="3년 단골 민지"></fieldset>
+<p class="warn" role="status" data-warn></p>
+{%- endmacro %}
+
+{% macro send_buttons() -%}
+<noscript><p class="note">리본 문구를 바꾸려면 자바스크립트를 켜 주세요.</p></noscript>
+<div class="acts"><button class="btn main" data-send>화환 보내기</button><button class="btn" data-stand>바로 보여주기</button><button class="btn" data-print>인쇄하기</button></div>
+<p class="note" style="margin-top:12px">입력한 내용은 저장하지 않아요.</p>
+{%- endmacro %}
+
+{# 계산대에 세우기: 휴대폰을 똑바로 세우면 화환이 나타나고 소리가 난다 #}
+{% macro stand(qr="") -%}
+<div class="stand" data-standbox role="dialog" aria-modal="true" aria-label="바로 보여주기">
+<button class="btn close" data-close>닫기</button>
+<div class="ask"><h2>계산대에<br>휴대폰을 세워 보세요</h2><p>「화환 왔습니다」 하고 소리가 나요.</p><button class="btn main" data-up>그냥 보기</button></div>
+<div class="stage"></div>
+<div class="tell"><div><b data-tell></b><span class="note">QR을 찍으면 사장님 휴대폰에서도 볼 수 있어요.</span></div>{{ qr }}</div>
+</div>
+{%- endmacro %}
+
+{# 종이 화환: A4 용지를 두 번 접어 세운다 #}
+{% macro paper(wreath, qr="", line="") -%}
+<div class="paper" aria-hidden="true">
+{{ wreath }}
+<div class="fold" style="top:221mm">뒤로 접기</div>
+<div class="card">{{ qr }}<p><span data-paperline>{{ line }}</span><br>출처: GenRank.com. 맛이나 품질을 평가한 게 아니에요.</p></div>
+<div class="fold" style="top:262mm">앞으로 접어서 세우기</div>
+</div>
+{%- endmacro %}

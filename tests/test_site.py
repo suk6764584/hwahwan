@@ -1,0 +1,234 @@
+"""만든 쪽이 지켜야 할 것. 보기 자료(tests/sample)로 한 벌 만들어 쪽마다 센다. 「보기…」「지난…」 가게는 지어낸 이름이다."""
+
+import json, re, subprocess, sys, tempfile, unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class Site(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.out = Path(cls.tmp.name) / "dist"
+        s = ROOT / "tests" / "sample"
+        subprocess.run(
+            [
+                sys.executable,
+                "-X",
+                "utf8",
+                str(ROOT / "site" / "build.py"),
+                str(s / "week0.json"),
+                str(s / "week.json"),
+                "--names",
+                str(s / "names"),
+                "--out",
+                str(cls.out),
+                "--base",
+                "https://example.org/hwahwan/",
+            ],
+            check=True,
+            capture_output=True,
+        )
+        cls.pages = {
+            str(p.relative_to(cls.out)).replace("\\", "/"): p.read_text(encoding="utf-8").replace("\u00a0", " ")
+            for p in cls.out.rglob("*.html")
+        }
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_every_page_can_be_found_and_shared(self):
+        titles = [re.search(r"<title>(.+?)</title>", h)[1] for h in self.pages.values()]
+        self.assertEqual(len(titles), len(set(titles)))
+        for n, h in self.pages.items():
+            self.assertNotIn("noindex", h, n)
+            self.assertRegex(h, r'<meta name="description" content=".{15,}?"', n)
+            self.assertRegex(h, r'og:image" content="https://example\.org/hwahwan/og/\w+\.jpg"', n)
+            self.assertRegex(h, r'<link rel="canonical" href="https://example\.org/hwahwan/', n)
+        self.assertNotIn("Disallow", (self.out / "robots.txt").read_text())
+        self.assertEqual((self.out / "sitemap.xml").read_text().count("<loc>"), len(self.pages) - 1)
+
+    def test_same_name_in_another_town_has_its_own_title(self):
+        """이름이 같은 가게가 여러 동네에 있다. 쪽 제목에는 동네와 업종을 붙이고, 카톡에 뜨는 제목은 짧게 둔다."""
+        h = next(h for n, h in self.pages.items() if n.startswith("w/") and "<h1>보기수제비" in h)
+        self.assertIn("<title>보기수제비 사장님, 화환 왔습니다 (신촌 한식당)</title>", h)
+        self.assertIn('og:title" content="보기수제비 사장님, 화환 왔습니다"', h)
+
+    def test_source_and_week_on_every_page(self):
+        for n, h in self.pages.items():
+            text = re.sub(r"<[^>]+>", "", h)
+            self.assertIn("출처: GenRank.com", text, n)
+            self.assertIn("12월 27일 측정", text, n)
+
+    def test_every_card_leads_to_the_answer(self):
+        for n, h in self.pages.items():
+            for card in re.findall(r'<article class="shop">.*?</article>', h, re.S):
+                body = re.sub(r"<svg.*?</svg>", "", card, flags=re.S)
+                self.assertRegex(body, r'href="https://www\.genrank\.com/ko-kr/q/[\w-]+--[\w-]+"', n)
+                self.assertRegex(re.sub(r"<[^>]+>", "", body), r"\d+월 (\d+일~(\d+월 )?)?\d+일 측정", n)
+
+    def test_every_row_of_a_list_leads_to_the_answer(self):
+        """글로 늘어놓은 목록에서도 줄마다 그 이름을 찾은 GenRank.com 질문 쪽으로 갈 수 있다."""
+        for n, h in self.pages.items():
+            for box in re.findall(r'<ul class="years[^"]*">.*?</ul>', h, re.S):
+                for row in re.findall(r"<li>.*?</li>", box, re.S):
+                    self.assertRegex(row, r'href="https://www\.genrank\.com/ko-kr/q/[\w-]+--[\w-]+"', n)
+
+    def test_shop_page_says_it_all_before_scripts_run(self):
+        h = next(h for n, h in self.pages.items() if n.startswith("w/") and "고미정" in h)
+        t = re.sub(r"\s+", " ", re.sub(r"<(script|style)\b.*?</\1>|<[^>]+>", " ", h, flags=re.S))
+        for want in (
+            "고미정 연희본점 사장님, 화환 왔습니다",
+            "이천쌀밥정식은 20,000원이고",
+            "2015년 허가",
+            "이전 3주 신촌 추천에 나온 적 없음",
+            "신촌 한식 맛집 추천해 줘",
+        ):
+            self.assertIn(want, t)
+
+    def plain(self, name):
+        """그 가게 쪽의 글. 태그와 그림을 뺀 것."""
+        h = next(h for n, h in self.pages.items() if n.startswith(("w/", "b/")) and f"<h1>{name}" in h)
+        return re.sub(r"\s+", " ", re.sub(r"<(script|style|svg)\b.*?</\1>|<[^>]+>", " ", h, flags=re.S))
+
+    def test_years_are_claimed_only_with_proof(self):
+        """허가만 물려받고 이름을 바꾼 집이 있다. 답이나 명단이 오래된 집이라고 말한 집만 「55년 만에」라고 쓴다."""
+        self.assertIn("55년 만에 들킴", self.plain("보기수제비"))
+        shop = self.plain("보기과자점")
+        self.assertNotIn("43년 만에", shop)
+        self.assertIn("1983년 허가", shop)
+        for n, h in self.pages.items():
+            self.assertNotIn("43년 만에", h, n)
+
+    def test_hundred_year_shop_no_ai_knows(self):
+        h = next(h for n, h in self.pages.items() if n.startswith("b/") and "<h1>보기면옥" in h)
+        self.assertIn("w-wild.webp", h)
+        self.assertIn("보기면옥, AI 추천에 없는 백년가게", h)
+        t = self.plain("보기면옥")
+        self.assertIn("AI 추천에는 아직 없지만 단골은 알고 있어요", re.search(r'<div class="got">.*?</div>', h, re.S)[0])      # 사장님께 가는 첫마디
+        for want in ("최근 4주 동안", "답변 48개", "신촌 한식 맛집 추천해 줘", "신촌 맛집 추천해 줘", "신촌 카페 추천해 줘", "다이닝코드", "소상공인시장진흥공단"):
+            self.assertIn(want, t)
+        self.assertIn('href="https://www.genrank.com/ko-kr/q/places-dining-korean--seoul-seodaemun"', h)
+
+    def test_hundred_year_shop_some_ai_knows(self):
+        h = next(h for n, h in self.pages.items() if n.startswith("b/") and "<h1>보기설렁탕" in h)
+        self.assertIn("w-naver-aitab.webp", h)
+        self.assertIn("w-chatgpt-dry.webp", h)      # 앞선 주에만 부른 AI 의 꽃은 시들어 있다
+        self.assertNotIn("추천에 없는", re.search(r"<title>(.*?)</title>", h)[1])
+
+    def test_all_hundred_year_shops_are_listed(self):
+        text = lambda n: re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", self.pages[n]))
+        for want in ("보기면옥", "보기제과", "보기설렁탕", "보기국밥"):
+            self.assertIn(want, text("100/index.html"))
+            self.assertIn(want, text("r/seoul-seodaemun/index.html"))
+        self.assertIn("4곳 중 2곳 없음", text("100/index.html"))
+        self.assertRegex(text("index.html"), r"AI 추천에 없는 백년가게 2곳")
+        self.assertIn("5곳", text("index.html"))
+        self.assertIn('href="/hwahwan/100/"', self.pages["index.html"])
+
+    def test_first_screen_finds_a_shop_by_name(self):
+        """첫 화면에 이름을 적으면 바로 그 집 화환으로 간다. 자바스크립트가 없으면 내 단골집 쪽으로 넘어간다."""
+        home = self.pages["index.html"]
+        self.assertRegex(home, r'<form class="go" action="/hwahwan/mine/" data-go>')
+        rows = json.loads((self.out / "n" / "shops.json").read_text(encoding="utf-8"))
+        by = {name: (what, path) for name, what, path in rows}
+        self.assertEqual(by["보기수제비"][0], "신촌 한식당, 이번 주 새로 추천")
+        self.assertEqual(by["보기면옥"][0], "신촌 식당, 백년가게")
+        for _, path in by.values():
+            self.assertTrue((self.out / path / "index.html").is_file(), path)
+        self.assertNotIn("지난분식", by)      # 지난주 집은 이번 주 이름표에 없다
+
+    def test_first_means_since_when(self):
+        """「처음」이 언제부터 셈한 처음인지 첫 화면과 설명 쪽에 적는다."""
+        for n in ("index.html", "about/index.html"):
+            self.assertIn("식당은 12월 6일부터, 카페는 10월 25일부터", re.sub(r"<[^>]+>", "", self.pages[n]).replace("\u00a0", " "), n)
+
+    def test_each_answer_links_to_its_own_question(self):
+        """AI마다 다른 질문에서 말했으면 답변도 그 질문으로 이어진다. 첫머리에는 질문을 그대로 옮기지 않고 무엇을 물었는지만 적는다."""
+        h = next(h for n, h in self.pages.items() if n.startswith("w/") and "<h1>보기과자점" in h)
+        said = re.search(r'<ul class="said">.*?</ul>', h, re.S)[0]
+        self.assertEqual(re.findall(r"/q/([\w-]+)--", said), ["places-dining", "places-cafes", "places-cafes"])
+        self.assertIn("12월 27일에 신촌 맛집과 카페를 물었더니 네이버 AI 브리핑, 챗GPT, 구글 AI 개요가 추천했어요", h)
+        self.assertIn("12월 27일에 「신촌 한식 맛집 추천해 줘」라고 물었더니 네이버 AI탭이 추천했어요", next(h for n, h in self.pages.items() if n.startswith("w/") and "<h1>보기수제비" in h))
+
+    def test_wilted_when_no_longer_named(self):
+        gone = next(h for n, h in self.pages.items() if n.startswith("w/") and "지난국밥 사장님" in h)
+        self.assertIn("w-naver-aitab-dry.webp", gone)
+        self.assertIn("12월 27일에는 빠져서 꽃이 시들었어요", gone)
+        home = re.search(r"지난주에 처음 나온 가게.*?</article>", self.pages["index.html"], re.S)[0]
+        self.assertIn("-dry.webp", home)      # 시들었다는 말 바로 아래에는 시든 화환부터 세운다
+        half = next(h for n, h in self.pages.items() if n.startswith("w/") and "지난냉면 사장님" in h)
+        self.assertIn("w-naver-briefing-dry.webp", half)
+        self.assertIn("w-google-overview.webp", half)
+
+    def test_links_stay_inside_and_no_key_leaks(self):
+        have = {"/hwahwan/" + n.removesuffix("index.html") for n in self.pages}
+        for n, h in self.pages.items():
+            self.assertNotIn("grk_", h, n)
+            for u in re.findall(r'(?:href|src)="(/hwahwan/[^"#]*)', h):
+                self.assertTrue(u in have or (self.out / u.removeprefix("/hwahwan/")).is_file(), (n, u))
+
+    def test_neighbours_have_different_shopfronts(self):
+        """비슷한 때 문 연 식당이 나란히 서도 가게 앞 모습이 바로 되풀이되지 않는다."""
+        sys.path[:0] = [str(ROOT / "site"), str(ROOT / "pipeline")]
+        import build
+
+        week = json.loads((ROOT / "tests" / "sample" / "week.json").read_text(encoding="utf-8"))
+        one = next(s for s in week["shops"] if s["kind"] == "식당")
+        week["shops"] = [{**one, "slug": f"집{i}", "name": f"집{i}", "open": f"{1975 + i}-01-01"} for i in range(9)]
+        site = build.Site([week], self.out, "https://example.org/hwahwan/")
+        row = [site.face[site.code(s)] for s in build.by_age(week["shops"])]
+        self.assertTrue(all(a != b for a, b in zip(row, row[1:])), row)
+        # 첫 화면은 오래된 집부터 골라 세우므로 나이순과 다르다. 그 줄에서도 되풀이되지 않는다
+        week["shops"] = [{**s, "aged": i % 2 == 0, "region": f"r{i}"} for i, s in enumerate(week["shops"])]
+        week["regions"] = {f"r{i}": dict(name=f"동네{i}", full="서울", sido="서울") for i in range(9)}
+        site = build.Site([week], self.out, "https://example.org/hwahwan/")
+        row = [site.face[site.code(s)] for s in site.lead]
+        self.assertEqual(len(row), 9)
+        self.assertTrue(all(a != b for a, b in zip(row, row[1:])), row)
+
+    def test_share_pictures_find_their_images(self):
+        """공유 그림을 찍는 쪽은 만든 폴더의 맨 위에서 열린다. 그림 주소가 모두 그 아래 실제 파일이어야 한다."""
+        sys.path[:0] = [str(ROOT / "site"), str(ROOT / "pipeline")]
+        import build
+        import og
+
+        weeks = [json.loads((ROOT / "tests" / "sample" / f).read_text(encoding="utf-8")) for f in ("week0.json", "week.json")]
+        site = build.Site(weeks, self.out, "https://example.org/hwahwan/")
+        site.cards = [(site.code(s), s, w["week"]) for w in weeks for s in w["shops"]]
+        site.stars = [(site.star_code(s), s) for s in site.now["hundred"]["shops"]]
+        pages = og._pages(site)
+        self.assertEqual(len(pages), 19)      # 가게 12곳, 백년가게 4곳, 첫 화면, 백년가게, 내 단골집
+        for name, html in pages:
+            found = re.findall(r'<image[^>]*href="(/[^"]+)"', html)
+            self.assertGreaterEqual(len(found), 3, name)
+            for u in found:
+                self.assertTrue((self.out / u[1:]).is_file(), (name, u))
+
+    def test_only_recent_weeks_get_their_own_share_picture(self):
+        """가게가 한 주에 이천 곳이 넘는다. 공유 그림은 최근 두 주만 따로 그리고 더 지난 집은 첫 화면 그림을 쓴다."""
+        sys.path[:0] = [str(ROOT / "site"), str(ROOT / "pipeline")]
+        import build
+
+        last = json.loads((ROOT / "tests" / "sample" / "week.json").read_text(encoding="utf-8"))
+        old = [{**last, "week": w, "shops": [{**last["shops"][0], "slug": w, "name": w}], "still": {}} for w in ("2026-12-13", "2026-12-20")]
+        with tempfile.TemporaryDirectory() as d:
+            site = build.Site([*old, last], Path(d) / "x", "https://example.org/hwahwan/")
+            site.build()
+            self.assertEqual({w for _, _, w in site.cards}, {"2026-12-20", "2026-12-27"})
+            for shop, want in ((old[0]["shops"][0], "home"), (old[1]["shops"][0], site.code(old[1]["shops"][0]))):
+                self.assertIn(f"/og/{want}.jpg", (Path(d) / "x" / "w" / site.code(shop) / "index.html").read_text(encoding="utf-8"))
+
+    def test_same_letters_in_python_and_browser(self):
+        """리본 글씨 자리는 파이썬(첫 HTML)과 브라우저(고쳐 쓸 때)가 같은 식으로 셈해야 글씨가 튀지 않는다."""
+        squeeze = lambda p: re.sub(r"\s+|\b0(?=\.)", "", (ROOT / p).read_text(encoding="utf-8"))
+        js, py = squeeze("site/static/app.js"), squeeze("site/scene.py")
+        for rule in ("47,room/(units*1.06)", "fs*1.28,room/units", "(room-units*step)*.32"):
+            self.assertIn(rule, js)
+            self.assertIn(rule, py)
+
+
+if __name__ == "__main__":
+    unittest.main()

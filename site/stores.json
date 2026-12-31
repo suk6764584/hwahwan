@@ -1,0 +1,16 @@
+{
+ "s1": {"kind": "식당", "until": 1994, "sign": [58, 194, 750, 152], "font": "sign", "ink": "#a1231d", "tall": 0.72},
+ "s2": {"kind": "식당", "until": 2013, "sign": [39, 200, 788, 166], "font": "sign", "ink": "#f8f6ee", "tall": 0.62, "blend": "normal", "opacity": 0.94},
+ "s3": {"kind": "식당", "sign": [52, 141, 760, 155], "font": "Pretendard", "weight": 700, "ink": "#f5f1e8", "tall": 0.44, "gap": 0.01, "blend": "normal", "opacity": 0.95},
+ "s4": {"kind": "카페", "sign": [40, 208, 786, 136], "font": "Pretendard", "weight": 600, "ink": "#2b2622", "tall": 0.42, "gap": 0.02},
+ "s5": {"kind": "빵집", "sign": [43, 206, 781, 172], "font": "ribbon", "ink": "#6f2416", "tall": 0.56},
+ "s6": {"kind": "미용실", "sign": [85, 247, 740, 136], "font": "sign", "ink": "#a01347", "tall": 0.62, "until": 2008},
+ "s7": {"kind": "네일샵", "sign": [40, 199, 783, 168], "font": "Pretendard", "weight": 600, "ink": "#5a2433", "tall": 0.36, "gap": 0.03},
+ "s8": {"kind": "집", "sign": [193, 165, 484, 126], "font": "ribbon", "ink": "#321c0b", "tall": 0.6},
+ "s9": {"kind": "식당", "until": 1994, "sign": [40, 284, 790, 126], "font": "sign", "ink": "#f3efe2", "tall": 0.66, "blend": "normal", "opacity": 0.92, "wreath": [274, 364, 0.66]},
+ "s10": {"kind": "식당", "until": 1994, "sign": [32, 306, 790, 146], "font": "ribbon", "ink": "#7c1d17", "tall": 0.62, "wreath": [282, 386, 0.64]},
+ "s11": {"kind": "식당", "until": 2013, "sign": [72, 250, 749, 156], "font": "sign", "ink": "#fbf6ea", "tall": 0.6, "blend": "normal", "opacity": 0.95, "wreath": [274, 364, 0.66]},
+ "s12": {"kind": "식당", "sign": [91, 175, 720, 138], "font": "Pretendard", "weight": 700, "ink": "#2a190b", "tall": 0.44, "gap": 0.01},
+ "s13": {"kind": "카페", "sign": [69, 273, 743, 164], "font": "Pretendard", "weight": 600, "ink": "#f4eee2", "tall": 0.38, "gap": 0.03, "blend": "normal", "opacity": 0.95, "wreath": [282, 386, 0.64]},
+ "s14": {"kind": "미용실", "sign": [56, 195, 755, 170], "font": "Pretendard", "weight": 600, "ink": "#23272b", "tall": 0.36, "gap": 0.03}
+}

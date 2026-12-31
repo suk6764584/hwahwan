@@ -1,0 +1,41 @@
+{# 가게 한 곳. 백년가게 쪽(hundred.html)이 이 틀을 이어받아 첫머리와 답변 자리만 바꾼다 #}
+{% extends "base.html" %}
+{% block preload %}<link rel="preload" as="image" href="{{ root }}static/img/{{ face }}.webp" type="image/webp">{% endblock %}
+{% block main %}
+<div class="wrap page" data-page>
+<div class="name">
+<div class="give">{% block give %}<p class="kick">{{ about(s) }}</p><h1>{{ s.name }}에<br>화환 보내기</h1><p class="lead">{{ line }} {% if after(s) and not after(s)[-1][1] %}{{ day(after(s)[-1][0]) }}에는 빠져서 꽃이 시들었어요.{% else %}사장님은 아직 모르실 거예요.{% endif %}</p>{% endblock %}</div>
+<div class="got"><p class="kick"><b data-from></b> 님이 보냈어요</p><h1>{{ s.name }} 사장님,<br>화환 왔습니다</h1><p class="lead">{{ hello }}</p></div>
+</div>
+<div class="view">{% block view %}{{ picture(s, of, "a") }}{% endblock %}<p class="note">실제 가게 사진이 아니에요.</p></div>
+<div class="side">
+<div class="give"><form class="rib" onsubmit="return false">{{ p.ribbon_form(says, first) }}</form>{{ p.send_buttons() }}</div>
+<div class="got"><div class="acts"><a class="btn main" href="#said">{% block look %}AI 답변 보기{% endblock %}</a><button class="btn" data-thanks>감사 인사 보내기</button><button class="btn" data-print>인쇄하기</button></div></div>
+{% block told %}
+<section id="said">
+<h2>AI 답변</h2>
+<ul class="said">
+{% for a in s.ais %}
+<li><img src="{{ root }}static/img/f-{{ a.id }}.webp" alt="{{ flowers[a.id] }}" width="56" height="56" loading="lazy"><div><q>{{ a.quote or "가게 이름만 나왔어요." }}</q><cite>{{ ai[a.id] }}, {{ when(of) }}, <a href="{{ ask(s, a) }}">GenRank.com에서 전체 보기</a></cite></div></li>
+{% endfor %}
+</ul>
+<dl class="facts">
+<dt>질문</dt><dd><a href="{{ ask(s) }}">{{ s.q }}</a></dd>
+<dt>이전 {{ s.before_weeks }}주</dt><dd>{{ town(s).name }} 추천에 나온 적 없음</dd>
+<dt>같이 나온 가게</dt><dd>최근 4주 {{ s.names }}곳</dd>
+{% if s.open %}<dt>영업 허가</dt><dd>{{ s.open[:4] }}년{% if s.hundred %}, <a href="{{ stars_from }}">백년가게</a>{% endif %}</dd>{% endif %}
+{% for w, now in after(s) %}<dt>{{ day(w) }}</dt><dd>{{ who(now) ~ " 또 추천" if now else "추천에서 빠짐" }}</dd>{% endfor %}
+<dt>기록</dt><dd><a href="{{ gen }}/e/{{ s.slug | urlencode }}">GenRank.com에서 {{ s.name }} 보기</a></dd>
+</dl>
+</section>
+{% endblock %}
+{{ p.soils(soils, town(s).name ~ " " ~ group) }}
+<section>
+<h2>{{ town(s).name }} 다른 가게</h2>
+<div class="acts"><a class="btn" href="{{ root }}{{ 'r/' ~ s.region ~ '/' if s.region in towns_open else 'r/' }}">{{ town(s).name }} 전체 보기</a></div>
+</section>
+</div>
+</div>
+{{ p.stand(qr_got) }}
+{% endblock %}
+{% block paper %}{{ p.paper(wreath, qr, hello ~ " QR을 찍으면 AI 답변을 볼 수 있어요.") }}{% endblock %}

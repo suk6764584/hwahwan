@@ -1,0 +1,24 @@
+{# 전국 백년가게를 시도마다 늘어놓은 쪽 #}
+{% extends "base.html" %}
+{% block main %}
+<div class="wrap head">
+<h1>우리 동네 백년가게,<br> AI 추천에 있을까요?</h1>
+<p class="lead">백년가게는 30년 넘게 장사한 집 중에서 소상공인시장진흥공단이 뽑은 가게예요. 식당, 카페, 빵집 {{ hundred.all }}곳 중 {{ hundred.never }}곳은 최근 4주 동안 한 번도 안 나왔어요. 들꽃이 꽂힌 가게가 그런 곳이에요.</p>
+{{ p.star_source() }}
+</div>
+{{ p.star_street(lead, "t") }}
+<div class="wrap">
+<section>
+<h2>지역별로 보기</h2>
+<div class="find" hidden data-find><label class="t" for="find">가게 이름으로 찾기</label><input id="find" type="text" maxlength="20" autocomplete="off" spellcheck="false" placeholder="가게 이름"><p class="note" role="status" data-hits></p></div>
+<div class="folds">
+{% for g, some in groups %}
+<details id="{{ g }}"><summary><b>{{ g }}</b><span>{{ some | length }}곳 중 {{ some | rejectattr("month") | list | length }}곳 없음</span></summary>
+{{ p.star_rows(some) }}
+</details>
+{% endfor %}
+</div>
+</section>
+<p class="note" style="margin-top:26px">비슷한 이름만 나와서 같은 가게인지 알 수 없는 {{ hundred.near }}곳은 뺐어요.</p>
+</div>
+{% endblock %}

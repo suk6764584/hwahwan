@@ -1,0 +1,49 @@
+name: 매주 새 화환
+# GenRank.com 은 매주 일요일에 재고 월요일 새벽이면 회차가 끝난다. 월요일 아침에 새 주를 받아 쪽을 다시 만든다.
+# 하루 몫이 모자라면 받은 데까지로 만들고, 화요일부터 토요일까지 같은 시각에 이어서 받는다.
+on:
+  schedule:
+    - cron: "20 22 * * 0-5"          # 한국 시각 월~토 07:20
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt && sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk      # 크롬은 러너에 이미 있다
+      - run: python -m unittest discover -s tests
+      # 받은 답 원문은 저장소에 올리지 않고 이 작업의 보관함에만 둔다
+      - uses: actions/cache@v6
+        with:
+          path: cache
+          key: answers-${{ github.run_id }}
+          restore-keys: answers-
+      - name: 새 주 받기
+        if: github.event_name != 'push'
+        env:
+          GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
+        run: python pipeline/build_data.py
+      - name: 바뀐 자료 저장
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "hwahwan-bot"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data && (git diff --cached --quiet || (git commit -m "$(ls data/weeks | tail -1 | cut -d. -f1) 주 자료" && git push))
+      - run: python site/build.py --out dist --base "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/" --og
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: dist }
+      - id: deploy
+        uses: actions/deploy-pages@v5
