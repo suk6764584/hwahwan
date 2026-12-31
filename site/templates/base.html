@@ -42,7 +42,6 @@
 </nav>
 </div>
 </header>
-<p class="preview" role="alert" hidden data-broken>단추를 불러오지 못했어요. <button type="button" class="link" onclick="location.reload()">새로 고치기</button></p>
 <main>
 {% block main %}{% endblock %}
 </main>
@@ -60,6 +59,14 @@
 {% block paper %}{% endblock %}
 {% if data %}<script type="application/json" id="data">{{ data | tojson }}</script>{% endif %}
 {# 동작 파일을 못 받으면 한 번 더 받고, 그래도 안 되면 새로 고치라고 알린다. 안 그러면 받은 화환이 안 보인다 #}
-<script src="{{ root }}static/app.js" defer onerror="const s=document.createElement('script');s.src=this.src+'?r';s.onerror=()=>document.querySelector('[data-broken]').hidden=false;setTimeout(()=>document.body.append(s),900)"></script>
+<script>
+function retry(failed) {
+  const s = document.createElement("script");
+  s.src = failed.src + "?r";
+  s.onerror = () => document.querySelector("main").insertAdjacentHTML("beforebegin", '<p class="preview" role="alert" data-broken>단추를 불러오지 못했어요. <button type="button" class="link" onclick="location.reload()">새로 고치기</button></p>');
+  setTimeout(() => document.body.append(s), 900);
+}
+</script>
+<script src="{{ root }}static/app.js" defer onerror="retry(this)"></script>
 </body>
 </html>

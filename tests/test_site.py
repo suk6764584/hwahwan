@@ -353,6 +353,13 @@ class Site(unittest.TestCase):
         card = re.search(r'<article class="shop">.*?</article>', home, re.S)[0]
         self.assertLess(card.index("https://www.genrank.com/ko-kr/q/"), card.index("<svg"))
 
+    def test_failure_words_are_made_only_when_it_fails(self):
+        """동작 파일을 못 받았다는 말은 정말 못 받았을 때 만든다. 숨겨만 두면 글만 읽는 도구에는 제목보다 먼저 나온다."""
+        for n, h in self.pages.items():
+            words = re.sub(r"<(script|style)\b.*?</\1>", "", h, flags=re.S)
+            self.assertNotIn("불러오지 못했어요", words, n)
+            self.assertNotRegex(words, r"onerror=", n)
+
     def test_decades_add_up(self):
         """십 년씩 묶은 목록은 중간에 끊지 않는다. 적어 둔 숫자와 줄 수가 같고, 업종 쪽에는 허가 연도를 아는 가게가 모두 있다."""
         week = json.loads((ROOT / "tests" / "sample" / "week.json").read_text(encoding="utf-8"))

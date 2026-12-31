@@ -198,6 +198,7 @@ self.write("list.html", f"q/{s['leaf']}--{s['region']}/", title=f"{s['q']}: 이�
 | 12초가 넘거나 못 받음 | 「못 불러왔어요」와 다시 불러오기 단추 | [`site/static/app.js:51`](site/static/app.js#L51) `teller` |
 | 인터넷이 끊김 | 「인터넷이 끊겨서…」. 이어지면 스스로 다시 찾습니다 | [`site/static/app.js:156`](site/static/app.js#L156) `finder` |
 | 찾는 이름이 없음 | 「명단에 없는 이름이에요」와 직접 만들기 | [`site/static/app.js:156`](site/static/app.js#L156) `finder` |
+| 화면 동작 파일을 못 받음 | 한 번 더 받고, 그래도 안 되면 「단추를 불러오지 못했어요」와 새로 고치기 | [`site/templates/base.html:63`](site/templates/base.html#L63) `retry` |
 | 카메라 준비가 0.9초 넘게 늦음 | 「카메라를 준비하고 있어요」 | [`site/static/app.js:1127`](site/static/app.js#L1127) `aim` |
 | 카메라가 없거나 막힘 | 「카메라를 켤 수 없어요」와 찍어 둔 사진 고르기 | [`site/static/snap.js:132`](site/static/snap.js#L132) `camera` |
 | API 하루 한도로 일부만 받은 주 | 「질문 476개 중 300개까지 받았어요」 | [`pipeline/genrank.py:41`](pipeline/genrank.py#L41) `get` |

@@ -426,7 +426,8 @@ class Phone(Chrome):
                 if want:
                     t.wait_for_selector("body.is-got", timeout=5000)
                 else:
-                    t.wait_for_selector("[data-broken]:not([hidden])", timeout=5000)
+                    t.wait_for_selector("[data-broken] button", timeout=5000)
+                    self.assertLess(t.locator("[data-broken]").bounding_box()["y"], t.locator("main").bounding_box()["y"])
 
     def test_wreaths_i_sent_are_checked_every_week(self):
         """보낸 화환은 한데 모이고, 새 주가 되면 그대로인지 시들었는지 달라진다. 첫 화면 맨 위에도 소식이 뜬다."""
