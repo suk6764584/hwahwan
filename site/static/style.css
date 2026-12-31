@@ -954,6 +954,7 @@ small {
   text-decoration: none;
 }
 .prize p {
+  text-wrap: balance;
   color: var(--sub);
   font-size: var(--t5);
   line-height: 1.55;
@@ -990,7 +991,9 @@ small {
   line-height: 1.35;
 }
 .days th {
-  padding: 4px 1px;
+  overflow-wrap: normal; /* 「제미나이」가 한 글자만 넘어가지 않게 */
+  letter-spacing: -0.05em;
+  padding: 4px 0;
   font-weight: 400;
   color: var(--sub);
   vertical-align: bottom;

@@ -199,6 +199,10 @@ class Phone(unittest.TestCase):
         shortest = t.evaluate(lines, "우리한우된장샤브샤브")
         self.assertTrue(shortest)
         self.assertGreater(min(shortest), 1, shortest)
+        t.goto(self.base + self.page_of("보기반점"), wait_until="networkidle")  # 출석표의 AI 이름(제미나이)과 상장의 빠진 날
+        heads = """() => [...document.querySelectorAll('.days thead th:not(:first-child)')].map(e => { const w = e.textContent, r = document.createRange(), tops = {};
+          [...w].forEach((_, i) => { r.setStart(e.firstChild, i); r.setEnd(e.firstChild, i + 1); const y = Math.round(r.getBoundingClientRect().top); tops[y] = (tops[y] || 0) + 1 }); return Math.min(...Object.values(tops)) })"""
+        self.assertGreaterEqual(min(t.evaluate(heads)), 2)
 
     def test_ribbon_words_stay_inside_their_card(self):
         """가장 좁은 휴대폰에서도 가게 그림 위 리본 문구가 옆 가게로 넘어가지 않는다."""
