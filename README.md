@@ -51,7 +51,7 @@
 | `GET /runs` | 새 측정이 끝났는지 확인 |
 | `GET /regions` | 동네와 업종 목록 |
 
-1. 답변을 받아 `cache/`에 저장합니다. 받은 답변은 다시 요청하지 않습니다. ([`pipeline/genrank.py`](pipeline/genrank.py))
+1. 답변을 받아 `cache/`에 저장하고 다음에는 저장한 답변을 씁니다. ([`pipeline/genrank.py`](pipeline/genrank.py))
 2. 동네마다 그동안 나온 이름과 비교해 처음 나온 이름만 남깁니다. ([`pipeline/ledger.py`](pipeline/ledger.py))
 3. 행정안전부 인허가 자료에서 지금 영업하는 가게인지 확인하고 허가 연도를 붙입니다. ([`pipeline/names.py`](pipeline/names.py))
 4. 백년가게 명단과 비교합니다. ([`pipeline/hundred.py`](pipeline/hundred.py))
@@ -70,7 +70,7 @@
 - **휴대폰을 먼저 정했습니다.** 「화환 보내기」 단추는 화면 아래 엄지 자리에 고정하고 문구를 고르는 동안 화환은 위에 붙여 둡니다. 동네 고르기는 아래에서 올라옵니다. 누른 단추에 색이 남지 않게 하고 아이폰 아래 여백도 비웠습니다.
 - **쓰는 장면은 사진 한 자리에서 이어집니다.** 휴대폰은 그대로 있고 손님 손, 계산대, 사장님 손으로 둘레만 바뀝니다. 휴대폰 속 화면은 그 주에 처음 나온 빵집입니다.
 - **글자.** 제목 송명 28px, 본문 Pretendard 17px, 곁글 15px와 13.5px. 간격은 4px의 배수입니다.
-- **빨리 뜹니다.** 보이는 가게의 그림만 먼저 받고 나머지는 화면이 뜬 뒤에 받습니다. Lighthouse 휴대폰 기준으로 가장 큰 그림이 1.8초에 뜨고 접근성과 검색은 100점입니다(2026년 12월 31일 배포한 주소에서 잼).
+- **빨리 뜹니다.** 보이는 가게의 그림만 먼저 받고 나머지는 화면이 뜬 뒤에 받습니다. 2026년 12월 31일에 배포한 주소를 Lighthouse 휴대폰 기준으로 두 번 쟀더니 가장 큰 그림이 1.8초와 2.0초에 떴고 접근성과 검색은 100점이었습니다.
 
 [`tests/test_browser.py`](tests/test_browser.py)가 너비 320, 360, 375, 390, 412, 768, 1440px에서 잽니다. 옆으로 넘침 0px, 누르는 칸 44px 이상, 입력 글자 17px 이상입니다. 기준은 [`site/static/style.css`](site/static/style.css) 맨 위에 적었습니다.
 
@@ -127,6 +127,6 @@ python pipeline/build_data.py
 ## 출처와 라이선스
 
 - 출처: [GenRank.com](https://www.genrank.com/ko-kr), 행정안전부 [지방행정 인허가 자료](https://file.localdata.go.kr), 소상공인시장진흥공단 [전국 백년가게 지정리스트](https://www.data.go.kr/data/15132695/fileData.do)(2026-08-20)
-- 가게, 화환, 계산대 그림은 제미나이로 만들었습니다. 간판과 리본 글씨, 휴대폰 속 화면은 코드로 넣었습니다. 실제 가게 사진이 아닙니다.
+- 가게, 화환, 계산대는 제미나이로 만든 그림입니다. 간판과 리본 글씨, 휴대폰 속 화면은 코드로 넣었습니다.
 - 코드는 Claude Code와 같이 작성했습니다. [MIT](LICENSE)는 코드에만 해당합니다. 가게 데이터와 답변 문장은 GenRank.com 이용약관을 따릅니다.
 - 글꼴: 도현, 송명, Pretendard에서 쓰는 글자만 모음 ([SIL Open Font License](site/static/fonts/OFL.txt))
