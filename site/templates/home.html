@@ -73,7 +73,7 @@
 <section id="most">
 <div class="wrap week">
 <h2>AI 추천 개근상<br> 받을 {{ "가게는 " ~ prize.full ~ "곳이에요" if prize.full else "가게가 없어요" }}</h2>
-<p class="lead">AI 6개한테 4주 동안 매주 물어봤어요. 나온 이름 {{ "{:,}".format(prize.names) }}개 중 {{ prize.asked }}번 다 나온 가게는 {% if prize.full %}{{ prize.full }}곳이에요.{% else %}없고 가장 많이 나온 {{ prize.at_top }}곳이 {{ prize.top }}번이에요. 시든 꽃이 빠진 자리예요.{% endif %}</p>
+<p class="lead">GenRank.com이 AI 6개한테 4주 동안 매주 물어봤어요. 나온 이름 {{ "{:,}".format(prize.names) }}개 중 {{ prize.asked }}번 다 나온 가게는 {% if prize.full %}{{ prize.full }}곳이에요.{% else %}없고 가장 많이 나온 {{ prize.at_top }}곳이 {{ prize.top }}번이에요. 시든 꽃이 빠진 자리예요.{% endif %}</p>
 <ul class="prize">
 {% for s in prize.shops %}
 <li>
