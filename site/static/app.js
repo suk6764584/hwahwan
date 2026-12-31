@@ -8,8 +8,149 @@
    6 보내기     공유 창이나 링크 복사. 적은 말은 주소의 # 뒤에만 있어 서버로 가지 않는다
    7 세우기     휴대폰을 똑바로 세우면 화환이 나타나고 「화환 왔습니다」 하고 말한다
 
-   늦을 때, 못 받았을 때, 인터넷이 끊겼을 때, 찾는 것이 없을 때는 teller() 가 그 자리에 적고 다시 해 볼 단추를 단다. */
+   받는 동안 화면에 알리는 것은 바로 아래 load() 와 teller() 가 맡는다.
+   응답이 0.9초 넘게 늦으면 「불러오고 있어요」, 12초를 넘기거나 실패하면 「못 불러왔어요」와 「다시 불러오기」 단추,
+   인터넷이 끊기면 그렇다고 적고 이어지면 스스로 다시 찾는다. 찾는 것이 없으면 「목록에 없는 가게」와 직접 만들기로 잇는다. */
 (() => {
+/* 함께 쓰는 것 */
+const $ = (s, r = document) => r.querySelector(s),
+  $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const NS = "http://www.w3.org/2000/svg",
+  root = document.documentElement.dataset.root,
+  data = JSON.parse($("#data")?.textContent || "null");
+const tag = (name, more = {}, ...inside) => {
+  const e = Object.assign(document.createElement(name), more);
+  e.append(...inside);
+  return e;
+};
+
+/* 표나 쪽을 받는다. 1초 가까이 늦으면 slow() 를 불러 화면에 알리게 하고, 12초가 넘거나 못 받으면 던진다.
+   한 번 받은 것은 다시 받지 않는다. 못 받은 것은 다음에 부를 때 다시 받는다 */
+const got = {};
+const load = (path, slow, how = "json") => {
+  got[path] ||= (async () => {
+    const stop = new AbortController(),
+      late = setTimeout(() => stop.abort(), 12000);
+    try {
+      const r = await fetch(root + path, { signal: stop.signal });
+      if (!r.ok) throw new Error(r.status);
+      return await r[how]();
+    } finally {
+      clearTimeout(late);
+    }
+  })().catch((e) => {
+    delete got[path];
+    throw e;
+  });
+  const wait = slow && setTimeout(slow, 900);
+  return got[path].finally(() => clearTimeout(wait));
+};
+const offline = () => navigator.onLine === false;
+/* 지금 어떤지 한 줄로 알린다. again 을 주면 다시 해 볼 단추를 단다 */
+const teller = (spot, name) => (words, again) =>
+  spot.replaceChildren(
+    words,
+    ...(again ? [" ", tag("button", { type: "button", className: "link", textContent: name, onclick: again })] : []),
+  );
+/* 못 받은 그림은 한 번 더 받는다. 그래도 안 되면 깨진 표시 대신 빈칸으로 둔다 */
+const again = (t) => {
+  if (!/^(image|img)$/i.test(t.tagName || "")) return;
+  if (t.dataset.r) return void (t.style.visibility = "hidden");
+  t.dataset.r = 1;
+  const key = t.href ? "href" : "src";
+  setTimeout(() => t.setAttribute(key, `${t.getAttribute(key).split("?")[0]}?r`), 900);
+};
+
+const norm = (s) => s.replace(/[^0-9A-Za-z가-힣]/g, "").toLowerCase(),
+  clean = (s, n) =>
+    String(s || "")
+      .replace(/[<>\n\r]/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, n);
+const toast = (t) => {
+  const b = $("[data-toast]");
+  b.textContent = t;
+  b.classList.add("on");
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => b.classList.remove("on"), 3600);
+};
+/* 이 기기에 담아 두기. 저장을 막아 둔 브라우저에서는 없는 셈 친다 */
+const keep = {
+  read(key, none) {
+    try {
+      return JSON.parse(localStorage.getItem(key)) ?? none;
+    } catch {
+      return none;
+    }
+  },
+  write(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch {
+      return false;
+    }
+  },
+};
+/* 「네이버 AI탭과 챗GPT가」처럼 조사까지 붙인다. site/words.py 의 who() 와 같다. ais 는 [[주소, 이름], …] */
+const who = (ids, ais) => {
+  const n = ais.filter(([id]) => ids.includes(id)).map(([, name]) => name),
+    open = (x) => !/^네이버/.test(x);
+  if (n.length === ais.length) return `AI ${n.length}개가 모두`;
+  const last = n[n.length - 1],
+    prev = n[n.length - 2],
+    text = n.length === 2 ? `${prev}${open(prev) ? "와" : "과"} ${last}` : n.join(", ");
+  return text + (open(last) ? "가" : "이");
+};
+const called = (bits, ais) => ais.filter((_, i) => (bits >> i) & 1).map(([id]) => id);
+
+/* 동네 이름표에서 가게 이름 찾기. 이름은 해시로만 들어 있어 같은 방법으로 바꿔서 맞춰 본다(pipeline/names.py) */
+const keys = (n) => {
+  const bare = n.replace(/\(.*?\)|\[.*?\]/g, "").trim(),
+    cut = /\s\S*점$/.test(bare)
+      ? bare.replace(/\s*[([]?\s*\S*?(본점|지점|직영점|점)\s*[)\]]?$/, "").trim()
+      : bare;
+  return [...new Set([n, bare, cut].map(norm).filter((k) => k.length > 1))];
+};
+const hash = async (s) =>
+  [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))]
+    .slice(0, 4)
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+/* 그 동네에서 그 업종을 물은 기록이 없으면 null, 있으면 추천한 AI 들과 그때 나온 가게 수 */
+const lookup = async (town, kind, name, ais, slow) => {
+  const set = (await load(`n/${town}.json`, slow)).k[kind === "빵집" ? "카페" : kind];
+  if (!set) return null;
+  for (const k of keys(name)) {
+    const bits = set.h[await hash(k)];
+    if (bits) return { ids: called(bits, ais), n: set.n };
+  }
+  return { ids: [], n: set.n };
+};
+
+/* 공유 창이 있으면 공유 창으로, 없으면 링크를 복사한다. 무엇을 했는지 돌려주고, 그만두었으면 빈 글 */
+const COPIED = "링크를 복사했어요. 카톡이나 문자에 붙여 넣어 보내세요.";
+const give = async (title, text, url) => {
+  try {
+    if (navigator.share) {
+      await navigator.share({ title, text, url });
+      return "보냈어요.";
+    }
+  } catch (e) {
+    if (e.name === "AbortError") return "";
+  }
+  try {
+    await navigator.clipboard.writeText(`${text}\n${url}`);
+  } catch {
+    prompt("이 링크를 복사해서 보내 주세요.", url);
+  }
+  return COPIED;
+};
+const giveAndTell = async (...what) => {
+  if ((await give(...what)) === COPIED) toast(COPIED);
+};
+
 /* 1. 찾기 */
 function finder(form) {
   const input = $("input", form),
@@ -208,7 +349,7 @@ function sentList(part) {
       tag(
         "div",
         { className: "do" },
-        ...(ids && x.ask ? [tag("a", { className: "link", href: x.ask, textContent: "AI 답변" })] : []),
+        ...(ids && x.ask ? [tag("a", { className: "link", href: x.ask, textContent: "GenRank.com 답변" })] : []),
         tag("button", {
           type: "button",
           className: "link",
@@ -307,6 +448,15 @@ function once(spot, ready, go) {
   });
 }
 
+/* 보내기 단추. 제자리가 화면 밖이거나 위에 붙은 화환에 가리면 화면 아래에 붙인다. 화환이 위에서 차지하는 높이는 너비의 0.94배다 */
+function dock(d) {
+  const eye = new IntersectionObserver(([e]) => d.classList.toggle("is-up", e.intersectionRatio < 0.99), {
+    threshold: [0, 0.99],
+    rootMargin: `-${Math.round(innerWidth * 0.94)}px 0px 0px`,
+  });
+  eye.observe(d);
+}
+
 /* 계산대 사진. 휴대폰은 한자리에 있고 문구를 고르는 손님, 계산대, 사장님으로 둘레만 바뀐다. 한 번 저절로 넘어간 뒤에는 누른 장면에 머문다 */
 function story(box) {
   let timer = 0;
@@ -374,150 +524,12 @@ function starFinder(form) {
   });
 }
 
-/* 함께 쓰는 것 */
-const $ = (s, r = document) => r.querySelector(s),
-  $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const NS = "http://www.w3.org/2000/svg",
-  root = document.documentElement.dataset.root,
-  data = JSON.parse($("#data")?.textContent || "null");
-const norm = (s) => s.replace(/[^0-9A-Za-z가-힣]/g, "").toLowerCase(),
-  clean = (s, n) =>
-    String(s || "")
-      .replace(/[<>\n\r]/g, "")
-      .replace(/\s+/g, " ")
-      .trim()
-      .slice(0, n);
-const tag = (name, more = {}, ...inside) => {
-  const e = Object.assign(document.createElement(name), more);
-  e.append(...inside);
-  return e;
-};
-const toast = (t) => {
-  const b = $("[data-toast]");
-  b.textContent = t;
-  b.classList.add("on");
-  clearTimeout(toast.t);
-  toast.t = setTimeout(() => b.classList.remove("on"), 3600);
-};
-/* 지금 어떤지 한 줄로 알린다. again 을 주면 다시 해 볼 단추를 단다 */
-const teller = (spot, name) => (words, again) =>
-  spot.replaceChildren(
-    words,
-    ...(again ? [" ", tag("button", { type: "button", className: "link", textContent: name, onclick: again })] : []),
-  );
-/* 이 기기에 담아 두기. 저장을 막아 둔 브라우저에서는 없는 셈 친다 */
-const keep = {
-  read(key, none) {
-    try {
-      return JSON.parse(localStorage.getItem(key)) ?? none;
-    } catch {
-      return none;
-    }
-  },
-  write(key, value) {
-    try {
-      localStorage.setItem(key, JSON.stringify(value));
-      return true;
-    } catch {
-      return false;
-    }
-  },
-};
-const offline = () => navigator.onLine === false;
-
-/* 표나 쪽을 받는다. 1초 가까이 늦으면 slow() 를 불러 화면에 알리게 하고, 12초가 넘거나 못 받으면 던진다.
-   한 번 받은 것은 다시 받지 않는다. 못 받은 것은 다음에 부를 때 다시 받는다 */
-const got = {};
-const load = (path, slow, how = "json") => {
-  got[path] ||= (async () => {
-    const stop = new AbortController(),
-      late = setTimeout(() => stop.abort(), 12000);
-    try {
-      const r = await fetch(root + path, { signal: stop.signal });
-      if (!r.ok) throw new Error(r.status);
-      return await r[how]();
-    } finally {
-      clearTimeout(late);
-    }
-  })().catch((e) => {
-    delete got[path];
-    throw e;
-  });
-  const wait = slow && setTimeout(slow, 900);
-  return got[path].finally(() => clearTimeout(wait));
-};
-/* 못 받은 그림은 한 번 더 받는다. 그래도 안 되면 깨진 표시 대신 빈칸으로 둔다 */
-const again = (t) => {
-  if (!/^(image|img)$/i.test(t.tagName || "")) return;
-  if (t.dataset.r) return void (t.style.visibility = "hidden");
-  t.dataset.r = 1;
-  const key = t.href ? "href" : "src";
-  setTimeout(() => t.setAttribute(key, `${t.getAttribute(key).split("?")[0]}?r`), 900);
-};
-
-/* 「네이버 AI탭과 챗GPT가」처럼 조사까지 붙인다. site/words.py 의 who() 와 같다. ais 는 [[주소, 이름], …] */
-const who = (ids, ais) => {
-  const n = ais.filter(([id]) => ids.includes(id)).map(([, name]) => name),
-    open = (x) => !/^네이버/.test(x);
-  if (n.length === ais.length) return `AI ${n.length}개가 모두`;
-  const last = n[n.length - 1],
-    prev = n[n.length - 2],
-    text = n.length === 2 ? `${prev}${open(prev) ? "와" : "과"} ${last}` : n.join(", ");
-  return text + (open(last) ? "가" : "이");
-};
-const called = (bits, ais) => ais.filter((_, i) => (bits >> i) & 1).map(([id]) => id);
-
-/* 동네 이름표에서 가게 이름 찾기. 이름은 해시로만 들어 있어 같은 방법으로 바꿔서 맞춰 본다(pipeline/names.py) */
-const keys = (n) => {
-  const bare = n.replace(/\(.*?\)|\[.*?\]/g, "").trim(),
-    cut = /\s\S*점$/.test(bare)
-      ? bare.replace(/\s*[([]?\s*\S*?(본점|지점|직영점|점)\s*[)\]]?$/, "").trim()
-      : bare;
-  return [...new Set([n, bare, cut].map(norm).filter((k) => k.length > 1))];
-};
-const hash = async (s) =>
-  [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))]
-    .slice(0, 4)
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-/* 그 동네에서 그 업종을 물은 기록이 없으면 null, 있으면 추천한 AI 들과 그때 나온 가게 수 */
-const lookup = async (town, kind, name, ais, slow) => {
-  const set = (await load(`n/${town}.json`, slow)).k[kind === "빵집" ? "카페" : kind];
-  if (!set) return null;
-  for (const k of keys(name)) {
-    const bits = set.h[await hash(k)];
-    if (bits) return { ids: called(bits, ais), n: set.n };
-  }
-  return { ids: [], n: set.n };
-};
-
-/* 공유 창이 있으면 공유 창으로, 없으면 링크를 복사한다. 무엇을 했는지 돌려주고, 그만두었으면 빈 글 */
-const COPIED = "링크를 복사했어요. 카톡이나 문자에 붙여 넣어 보내세요.";
-const give = async (title, text, url) => {
-  try {
-    if (navigator.share) {
-      await navigator.share({ title, text, url });
-      return "보냈어요.";
-    }
-  } catch (e) {
-    if (e.name === "AbortError") return "";
-  }
-  try {
-    await navigator.clipboard.writeText(`${text}\n${url}`);
-  } catch {
-    prompt("이 링크를 복사해서 보내 주세요.", url);
-  }
-  return COPIED;
-};
-const giveAndTell = async (...what) => {
-  if ((await give(...what)) === COPIED) toast(COPIED);
-};
-
 /* 어느 쪽에서나 */
 lost.forEach(again);
 addEventListener("error", (e) => again(e.target), true);
 $$(".turn").forEach(slides);
 $$("[data-story]").forEach(story);
+$$("[data-dock]").forEach(dock);
 $$(".ten").forEach(wilt);
 $$("[data-go]").forEach(finder);
 $$("[data-towns]").forEach(townPicker);

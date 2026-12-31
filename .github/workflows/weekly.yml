@@ -49,3 +49,5 @@ jobs:
         with: { path: dist }
       - id: deploy
         uses: actions/deploy-pages@v5
+      - name: 배포한 쪽을 갈래마다 열어 보기
+        run: python tests/deployed.py "${{ steps.deploy.outputs.page_url }}" 4

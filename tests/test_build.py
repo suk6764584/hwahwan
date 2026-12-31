@@ -16,6 +16,7 @@ def ans(slug, text, called, cells, week=WEEK):
         "question": {"slug": slug, "text": text},
         "week_start": week,
         "models": MODELS,
+        "entities": [{"id": i, "slug": i, "name": n} for i, n in {i: n for es in called.values() for i, n in es}.items()],
         "responses": [
             {
                 "model_id": m,
@@ -101,6 +102,8 @@ class Fake:
                 "missing": [],
                 "unchanged": [],
             }
+        if path.endswith("/results"):  # 지난 주의 답. 재지 않은 주로 친다
+            return None
         raise AssertionError(path)
 
 
@@ -233,6 +236,21 @@ class Week(unittest.TestCase):
         d = Path(tempfile.mkdtemp())
         w = bd.make(Fake(late), names.Book(ROWS), d / "data", d / "cache", listed=[("먼동", "서울 서대문구 연세로 0")])
         self.assertNotIn("hundred", w)
+        self.assertNotIn("most", w)
+
+    def test_most_named_shops_and_answers_that_cite_genrank(self):
+        """한 주 자료에는 네 주 동안 가장 많이 나온 집과, GenRank.com 을 출처로 단 답의 수가 함께 들어간다. 수는 data/echo.json 에 주마다 남는다."""
+        a, d = json.loads(json.dumps(A)), Path(tempfile.mkdtemp())
+        a[DIN]["responses"][0]["citations"] = [{"url": f"https://www.genrank.com/ko-kr/q/{DIN}"}]
+        (d / "data").mkdir()
+        (d / "data/echo.json").write_text(json.dumps({LAST: {"places-dining": {"chatgpt": [1, 0]}}, "2027-01-03": {}}), encoding="utf-8")
+        w = bd.make(Fake(a), names.Book(ROWS), d / "data", d / "cache")
+        self.assertEqual({k: w["most"][k] for k in ("asked", "names", "top", "full")}, dict(asked=8, names=4, top=4, full=0))
+        self.assertEqual([(s["name"], s["hits"], s["missed"]) for s in w["most"]["shops"]], [("고삼이", 4, {"chatgpt": 4})])
+        self.assertEqual(w["echo"]["weeks"][LAST], {"places-dining": {"chatgpt": [1, 0]}})
+        self.assertEqual(w["echo"]["weeks"][WEEK]["places-dining"], {"naver-aitab": [1, 0], "chatgpt": [1, 1]})
+        self.assertNotIn("2027-01-03", w["echo"]["weeks"])      # 나중 주를 미리 알 수는 없다
+        self.assertEqual(list(json.loads((d / "data/echo.json").read_text(encoding="utf-8"))), [LAST, WEEK, "2027-01-03"])
 
     def test_where_each_ai_reads(self):
         """답에 단 출처를 동네와 AI 마다 센다. 네이버 지도와 플레이스는 한 곳으로, 모르는 곳은 주소 그대로."""
@@ -257,10 +275,11 @@ class Week(unittest.TestCase):
             self.assertIn(names.short("먼동"), (d / "data/known/seoul-seodaemun.json").read_text(encoding="utf-8"))
 
     def test_only_this_weeks_answers_are_asked(self):
-        """가게마다 이력을 따로 묻지 않는다. 질문 하나에 한 건, 그리고 회차와 지역 목록 두 건뿐이다."""
+        """가게마다 이력을 따로 묻지 않는다. 질문 하나에 한 건, 회차와 지역 목록 두 건이고, 가장 많이 나온 집의 질문만 지난 세 주를 더 읽는다. 한 주라도 없으면 거기서 그만 묻는다."""
         api = Fake(A)
         self.run_week(api)
-        self.assertEqual(sorted(p for p, _ in api.log), ["/questions/results", "/regions", "/runs"])
+        self.assertEqual([p for p, _ in api.log], ["/runs", "/regions", "/questions/results", f"/questions/{KOR}/results"])
+        self.assertEqual(api.log[3][1], {"week": "2026-12-06"})
 
     def test_question_measured_for_the_first_time_has_no_first_names(self):
         """그 주에 처음 잰 질문에서는 무엇이 처음인지 알 수 없다."""
@@ -274,16 +293,18 @@ class Week(unittest.TestCase):
         api = Fake(A, left=3)
         w = bd.make(api, names.Book(ROWS), d / "data", d / "cache", chunk=1)
         self.assertEqual((w["questions"], w["asked"]), (1, 2))  # 회차 1, 지역 1, 질문 1 에서 몫이 끝난다
+        self.assertNotIn("most", w)  # 일부만 받고 「전국에 한 곳도 없다」고 하지 않는다
         api = Fake(A, left=1000)
         w = bd.make(api, names.Book(ROWS), d / "data", d / "cache", chunk=1)
         self.assertEqual(w["questions"], 2)
+        self.assertIn("most", w)
         self.assertEqual(sum(p == "/questions/results" for p, _ in api.log), 1)  # 받은 질문은 다시 부르지 않는다
 
     def test_finished_week_is_not_read_again(self):
         """다 받은 주는 보관함이 비어 있어도 회차와 지역 목록 두 건으로 끝낸다. redo 를 주면 다시 만든다."""
         d = Path(tempfile.mkdtemp())
         whole = bd.make(Fake(A), names.Book(ROWS), d / "data", d / "cache")
-        for redo, want in ((False, ["/runs", "/regions"]), (True, ["/runs", "/regions", "/questions/results"])):
+        for redo, want in ((False, ["/runs", "/regions"]), (True, ["/runs", "/regions", "/questions/results", f"/questions/{KOR}/results"])):
             api = Fake(A)
             w = bd.make(api, names.Book(ROWS), d / "data", Path(tempfile.mkdtemp()), redo=redo)
             self.assertEqual([p for p, _ in api.log], want)
@@ -312,11 +333,12 @@ class Week(unittest.TestCase):
             slug="c", name="고삼이", region="seoul-seodaemun", ais=[dict(id="chatgpt"), dict(id="naver-aitab")]
         )
         gone = dict(slug="y", name="사라진집", region="seoul-seodaemun", ais=[dict(id="chatgpt")])
+        often = dict(slug="a", name="먼동", region="seoul-seodaemun", ais=[dict(id="chatgpt")], hits=7)  # 가장 많이 나온 집에 세운 화환도 다시 본다
         (d / "data/weeks" / f"{LAST}.json").write_text(
-            json.dumps({"week": LAST, "before_weeks": 3, "regions": {}, "shops": [old, gone]}), encoding="utf-8"
+            json.dumps({"week": LAST, "before_weeks": 3, "regions": {}, "shops": [old, gone], "most": {"shops": [often]}}), encoding="utf-8"
         )
         w = bd.make(Fake(A), names.Book(ROWS), d / "data", d / "cache")
-        self.assertEqual(w["still"], {names.code("seoul-seodaemun", "c"): ["naver-aitab"]})
+        self.assertEqual(w["still"], {names.code("seoul-seodaemun", "c"): ["naver-aitab"], names.code("seoul-seodaemun", "a"): ["naver-aitab", "chatgpt"]})
 
 
 class Main(unittest.TestCase):

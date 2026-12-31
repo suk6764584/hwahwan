@@ -146,10 +146,10 @@ class Phone(unittest.TestCase):
             self.assertGreaterEqual(write, 16, w)
 
     def test_wreath_stays_in_sight_while_choosing_words(self):
-        """문구를 고르는 동안 화환과 리본이 위에 남아 있고 보내기 단추는 늘 화면 아래에 있다."""
+        """문구를 고르는 동안 화환과 리본이 위에 남아 있고, 내려도 보내기 단추가 화면 아래에 있다."""
         t = self.open(self.page_of("보기수제비"))
         bottom = "() => { const r = document.querySelector('[data-send]').getBoundingClientRect(); return innerHeight - r.bottom }"
-        self.assertTrue(0 <= t.evaluate(bottom) <= 24)
+        t.wait_for_function("b => { const x = eval(b)(); return x >= 0 && x <= 24 }", arg=bottom, timeout=3000)
         t.locator("[data-say]").last.scroll_into_view_if_needed()
         t.locator("#from").scroll_into_view_if_needed()
         t.evaluate("scrollBy(0, 200)")
@@ -158,7 +158,47 @@ class Phone(unittest.TestCase):
         self.assertLess(view[1], 844 * 0.5)  # 고르는 단추가 놓일 자리가 절반 넘게 남는다
         t.click("[data-say='돈 세다 잠드소서']")
         self.assertEqual(t.eval_on_selector_all(".view [data-ribbon=say] text", "e => e.map(x => x.textContent).join('')"), "돈세다잠드소서")
-        self.assertTrue(0 <= t.evaluate(bottom) <= 24)
+        t.wait_for_timeout(200)
+        seen = t.evaluate("() => { const r = document.querySelector('[data-send]').getBoundingClientRect(), v = document.querySelector('.view').getBoundingClientRect(); return [r.top - Math.max(0, v.bottom), innerHeight - r.bottom] }")
+        self.assertGreaterEqual(min(seen), 0)  # 문구를 고른 뒤에도 단추가 화환에 가리지 않고 다 보인다
+
+    def test_send_button_never_covers_the_next_field(self):
+        """처음 뜬 화면에서 보내기 단추가 「직접 입력」 칸을 가리지 않는다. 화면을 통째로 찍어도 겹친 곳이 없다."""
+        hit = """() => { const s = document.querySelector('[data-send]').parentElement.getBoundingClientRect();
+          return [...document.querySelectorAll('.make label, .make input, .make legend, .make .extra .btn, .picks')].filter(e => { const r = e.getBoundingClientRect(); return r.height && r.top < s.bottom - 1 && r.bottom > s.top + 1 }).map(e => e.id || e.className || e.textContent) }"""
+        for name in ("보기수제비", "보기면옥"):
+            t = self.open(self.page_of(name))
+            t.add_style_tag(content=".preview { display: none }")  # 보기 자료에만 붙는 띠
+            t.evaluate("document.fonts.ready.then(() => 1)")
+            t.wait_for_timeout(500)
+            self.assertEqual(t.evaluate(hit), [], name)
+            box = t.evaluate("() => { const r = document.querySelector('[data-send]').getBoundingClientRect(); return [r.top, innerHeight - r.bottom] }")
+            self.assertGreaterEqual(min(box), 0, name)  # 그러면서도 처음부터 다 보인다
+        t.evaluate("scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })")
+        t.wait_for_function("() => { const b = innerHeight - document.querySelector('[data-send]').getBoundingClientRect().bottom; return b >= 0 && b <= 24 }", timeout=3000)
+
+    def test_first_view_of_a_shop_is_whole(self):
+        """휴대폰(390×844)에서 가게 쪽을 열면 간판, 화환, 리본 문구, 보내기 단추가 내리지 않아도 다 보인다."""
+        for name in ("보기수제비", "보기반점", "보기면옥"):
+            t = self.open(self.page_of(name))
+            t.add_style_tag(content=".preview { display: none }")
+            t.evaluate("document.fonts.ready.then(() => 1)")
+            t.wait_for_timeout(500)
+            ends = t.evaluate("['.view', '.picks', '[data-send]'].map(s => document.querySelector(s).getBoundingClientRect().bottom)")
+            self.assertEqual(ends, sorted(ends), name)
+            self.assertLessEqual(max(ends), 844, name)
+
+    def test_long_names_do_not_leave_one_letter_behind(self):
+        """목록에서 긴 가게 이름이 한 글자만 다음 줄로 넘어가지 않는다. 지금까지 나온 이름은 띄어쓰기 없이 열 글자가 가장 길다."""
+        c = phone(self.browser, 360, 800, fonts=True)
+        self.addCleanup(c.close)
+        t = c.new_page()
+        t.goto(self.base + "r/seoul-seodaemun/", wait_until="networkidle")
+        lines = """w => [...document.querySelectorAll('table.list td:first-child a, .years strong')].map(e => { e.textContent = w; const r = document.createRange(), tops = {};
+          [...w].forEach((_, i) => { r.setStart(e.firstChild, i); r.setEnd(e.firstChild, i + 1); const y = Math.round(r.getBoundingClientRect().top); tops[y] = (tops[y] || 0) + 1 }); return Math.min(...Object.values(tops)) })"""
+        shortest = t.evaluate(lines, "우리한우된장샤브샤브")
+        self.assertTrue(shortest)
+        self.assertGreater(min(shortest), 1, shortest)
 
     def test_ribbon_words_stay_inside_their_card(self):
         """가장 좁은 휴대폰에서도 가게 그림 위 리본 문구가 옆 가게로 넘어가지 않는다."""
@@ -190,7 +230,7 @@ class Phone(unittest.TestCase):
         at = lambda tab: tab.get_attribute("[data-story]", "data-at")
         self.assertEqual(at(t), "2")
         self.come_near(".counter figure")
-        self.assertEqual(at(t), "1")
+        t.wait_for_selector("[data-story][data-at='1']", timeout=3000)
         t.locator(".counter figure").scroll_into_view_if_needed()
         for n in ("2", "3"):
             t.wait_for_selector(f"[data-story][data-at='{n}']", timeout=6000)
@@ -392,7 +432,7 @@ class Phone(unittest.TestCase):
         self.assertIn("아직 추천에 없는 가게예요.", said)
         self.assertEqual(said.count("1월 4일 월요일에 다시 확인"), 2)
         links = t.eval_on_selector_all("[data-list] .do a", "e => e.map(a => [a.href, a.textContent])")
-        self.assertEqual((said.count("12월 27일 측정"), [x[1] for x in links]), (2, ["AI 답변"] * 2))  # 추천됐는지 말하는 줄마다 그 답변이 있는 GenRank.com 쪽으로 간다
+        self.assertEqual((said.count("12월 27일 측정"), [x[1] for x in links]), (2, ["GenRank.com 답변"] * 2))  # 추천됐는지 말하는 줄마다 그 답변이 있는 GenRank.com 쪽으로 간다
         self.assertTrue(all(x[0].startswith("https://www.genrank.com/ko-kr/q/places-dining") for x in links), links)
         table = json.loads((self.out / "n" / "now.json").read_text(encoding="utf-8"))
         table |= dict(week="2027-01-03", monday="1월 11일")

@@ -67,7 +67,7 @@ def _pages(site) -> list[tuple[str, str]]:
     """(파일 이름, 찍을 쪽) 목록. 가게마다 한 장, 첫 화면과 백년가게, 내 단골집에 한 장씩."""
     local = lambda svg: str(svg).replace(f'href="{site.root}', 'href="/')  # noqa: E731
     pages = [
-        (code, _page([s["name"], "사장님,", "화환 왔습니다"], [site.about_line(s), "AI 추천에 처음 나온 가게"], local(site.picture(s, week, "o"))))
+        (code, _page([s["name"], "사장님,", "화환 왔습니다"], [site.about_line(s), f"AI 추천 {s['asked']}번 중 {s['hits']}번" if "hits" in s else "AI 추천에 처음 나온 가게"], local(site.picture(s, week, "o"))))
         for code, s, week in site.cards
     ]
     for code, s in site.stars:

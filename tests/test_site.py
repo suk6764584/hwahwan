@@ -50,6 +50,28 @@ class Site(unittest.TestCase):
         self.assertNotIn("Disallow", (self.out / "robots.txt").read_text())
         self.assertEqual((self.out / "sitemap.xml").read_text().count("<loc>"), len(self.pages) - 1)
 
+    def test_deployed_pages_are_opened_kind_by_kind(self):
+        """배포한 뒤 갈래마다 몇 쪽씩 열어 보는 도구(tests/deployed.py). 제목이나 공유 그림이 빠지거나 겹치면 잡아낸다."""
+        sys.path[:0] = [str(ROOT / "tests")]
+        import deployed
+
+        base = "https://example.org/hwahwan/"
+        site = {base + n.removesuffix("index.html"): h for n, h in self.pages.items()} | {base + "sitemap.xml": (self.out / "sitemap.xml").read_text(encoding="utf-8")}
+        read = lambda url: (200, site[url]) if url in site else (200, "") if "/og/" in url else (404, "")
+        rows, bad = deployed.check(base, read, each=3)
+        self.assertEqual(bad, [])
+        self.assertEqual({r[0] for r in rows}, {"첫 화면", "가게", "백년가게", "질문", "동네", "업종", "그 밖"})
+        for url, change, want in (
+            (base + "100/", lambda h: re.sub(r'<meta property="og:image" .*?>', "", h), "공유 그림"),
+            (base, lambda h: h.replace("<title>", "<title></title><x>", 1), "제목"),
+            (base + "about/", lambda h: h.replace("출처: ", ""), "출처"),
+        ):
+            broken = {**site, url: change(site[url])}
+            _, bad = deployed.check(base, lambda u: (200, broken[u]) if u in broken else (200, "") if "/og/" in u else (404, ""), each=3)
+            self.assertTrue(any(want in why for _, why in bad), (url, want, bad))
+        _, bad = deployed.check(base, lambda u: (404, "") if "/og/" in u else read(u), each=1)
+        self.assertTrue(bad and all("공유 그림" in why for _, why in bad))
+
     def test_same_name_in_another_town_has_its_own_title(self):
         """이름이 같은 가게가 여러 동네에 있다. 쪽 제목에는 동네와 업종을 붙이고, 카톡에 뜨는 제목은 짧게 둔다."""
         h = next(h for n, h in self.pages.items() if n.startswith("w/") and "<h1>보기수제비" in h)
@@ -68,6 +90,19 @@ class Site(unittest.TestCase):
                 body = re.sub(r"<svg.*?</svg>", "", card, flags=re.S)
                 self.assertRegex(body, r'href="https://www\.genrank\.com/ko-kr/q/[\w-]+--[\w-]+"', n)
                 self.assertRegex(re.sub(r"<[^>]+>", "", body), r"\d+월 (\d+일~(\d+월 )?)?\d+일 측정", n)
+
+    def test_links_to_genrank_say_where_they_go(self):
+        """답변 쪽으로 가는 링크는 누르는 글자에 GenRank.com 이 적혀 있다. 「클로드 추천」만 적어 두면 글로 읽는 사람은 어디로 가는지 모른다."""
+        seen = 0
+        for n, h in self.pages.items():
+            for text in re.findall(r'<a [^>]*href="https://www\.genrank\.com/ko-kr/q/[^"]+"[^>]*>(.*?)</a>', re.sub(r"<table.*?</table>", "", h)):
+                seen += 1
+                self.assertIn("GenRank.com", re.sub(r"<[^>]+>", "", text), n)  # 표에서는 머리 칸에 적는다
+            for table in (t for t in re.findall(r"<table.*?</table>", h) if "genrank.com/ko-kr/q/" in t):
+                self.assertIn("GenRank.com", re.search(r"<thead>.*?</thead>", table)[0], n)
+            for part in re.findall(r'<section id="soil">.*?</section>', h):  # AI 가 단 출처의 몫도 GenRank.com 답변에서 센 것이다
+                self.assertRegex(part, r"출처: <a href=\"https://www\.genrank\.com/ko-kr/q/[^>]+>GenRank\.com .+?</a>, <span class=\"nb\">12월 27일 측정", n)
+        self.assertGreater(seen, 20)
 
     def test_every_row_of_a_list_leads_to_the_answer(self):
         """글로 늘어놓은 목록에서도 줄마다 그 이름을 찾은 GenRank.com 질문 쪽으로 갈 수 있다."""
@@ -108,7 +143,7 @@ class Site(unittest.TestCase):
         self.assertIn("보기면옥, AI 추천에 없는 백년가게", h)
         t = self.plain("보기면옥")
         self.assertIn("AI 추천에는 아직 없지만 단골은 알고 있어요", re.search(r'<div class="got">.*?</div>', h, re.S)[0])      # 사장님께 가는 첫마디
-        for want in ("최근 4주 동안", "답변 48개", "신촌 한식 맛집 추천해 줘", "신촌 맛집 추천해 줘", "신촌 카페 추천해 줘", "다이닝코드", "소상공인시장진흥공단"):
+        for want in ("GenRank.com 답변 48개", "한 번도 안 나왔어요. 그래서 들꽃이에요", "신촌 한식 맛집 추천해 줘", "신촌 맛집 추천해 줘", "신촌 카페 추천해 줘", "다이닝코드", "소상공인시장진흥공단"):
             self.assertIn(want, t)
         self.assertIn('href="https://www.genrank.com/ko-kr/q/places-dining-korean--seoul-seodaemun"', h)
 
@@ -127,6 +162,70 @@ class Site(unittest.TestCase):
         self.assertRegex(text("index.html"), r"AI 추천에 없는 백년가게 2곳")
         self.assertIn("5곳", text("index.html"))
         self.assertIn('href="/hwahwan/100/"', self.pages["index.html"])
+
+    def test_nobody_wins_the_perfect_attendance_prize(self):
+        """네 주 동안 가장 많이 나온 집. 물은 횟수만큼 꽃을 늘어놓고 빠진 자리에만 시든 꽃을 둔다. 그 집 화환에도 빠진 횟수만큼만 시든 꽃을 꽂는다."""
+        text = lambda h: re.sub(r"\s+", " ", re.sub(r"<(script|style|svg)\b.*?</\1>|<[^>]+>", " ", h, flags=re.S))
+        part = re.search(r'<section id="most">.*?</section>', self.pages["index.html"], re.S)[0]
+        for want in ("개근상 받을 가게가 없어요", "나온 이름 120개 중 24번 다 나온 가게는 없고", "23번", "보기반점", "12월 27일 네이버 AI탭에서 빠짐", "출처: GenRank.com", "12월 6일~27일 측정"):
+            self.assertIn(want, text(part))
+        marks = re.findall(r'<i class="fl (\w+)">', re.search(r'<a class="stamps".*?</a>', part, re.S)[0])
+        self.assertEqual(marks, list("abcdef") * 3 + ["a", "bx", "c", "d", "e", "f"])
+        self.assertIn('href="https://www.genrank.com/ko-kr/q/places-dining-korean--seoul-seodaemun">GenRank.com', part)
+        h = next(h for n, h in self.pages.items() if n.startswith("w/") and "<h1>보기반점" in h)
+        self.assertIn("<title>보기반점 사장님, 화환 왔습니다 (신촌 한식당)</title>", h)
+        view = re.search(r'<div class="view">.*?</svg>', h, re.S)[0]
+        dry = re.findall(r'<clipPath id="(\w+)"><path d="([^"]+)"/></clipPath><image href="[^"]*w-([\w-]+)-dry\.webp"', view)
+        self.assertEqual([(ai, d.count("M")) for _, d, ai in dry], [("naver-aitab", 1)])
+        for ai in ("naver-briefing", "naver-aitab", "chatgpt", "claude", "google-overview", "gemini"):
+            self.assertIn(f"/w-{ai}.webp", view)
+        for want in ("아깝다 개근상", "4주 GenRank.com 답변 24개 중 23개에 나왔어요", "12월 27일 네이버 AI탭만 빠졌어요", "이번 주 답변에는 없었어요", "1992년"):
+            self.assertIn(want, text(h))
+        self.assertNotIn("처음 추천", text(h))
+        table = re.search(r'<table class="days">.*?</table>', h, re.S)[0]
+        self.assertEqual((table.count('alt="나옴"'), table.count('alt="빠짐"')), (23, 1))
+        rows = {name: (what, path) for name, what, path in json.loads((self.out / "n" / "shops.json").read_text(encoding="utf-8"))}
+        self.assertEqual(rows["보기반점"][0], "신촌 한식당, 24번 중 23번 추천")
+
+    def test_perfect_attendance_is_celebrated(self):
+        """빠짐없이 나온 집이 생기면 첫 화면의 말과 리본이 함께 바뀐다. 어느 주에 빠졌는지 모를 때는 날짜를 지어내지 않는다."""
+        sys.path[:0] = [str(ROOT / "site"), str(ROOT / "pipeline")]
+        import build
+
+        def home(**change):
+            week = json.loads((ROOT / "tests" / "sample" / "week.json").read_text(encoding="utf-8"))
+            week["most"]["shops"][0].update(change.pop("shop"))
+            week["most"].update(change)
+            with tempfile.TemporaryDirectory() as d:
+                site = build.Site([week], Path(d), "https://example.org/hwahwan/")
+                site.home_page()
+                site.shop_page(week["most"]["shops"][0], week["week"])
+                html = (Path(d) / "index.html").read_text(encoding="utf-8")
+                shop = next(Path(d).glob("w/*/index.html")).read_text(encoding="utf-8")
+            return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.search(r'<section id="most">.*?</section>', html, re.S)[0])), html, shop
+
+        six = [a["id"] for a in json.loads((ROOT / "tests" / "sample" / "week.json").read_text(encoding="utf-8"))["most"]["shops"][0]["ais"]]
+        said, html, shop = home(top=24, full=1, at_top=1, shop=dict(hits=24, missed={}, now=six, days=[dict(week=w, ais=six) for w in ("2026-12-06", "2026-12-13", "2026-12-20", "2026-12-27")]))
+        self.assertIn("개근상 받을 가게는 1곳이에요", said)
+        self.assertNotIn("빠짐", said)
+        self.assertNotIn("시든", said)
+        self.assertIn('data-say="AI 추천 개근상" aria-pressed="true"', shop)
+        said, html, shop = home(shop=dict(days=[]))
+        self.assertIn("네이버 AI탭에서 한 번 빠짐", said)
+        self.assertNotIn("12월 27일 네이버", said)
+        self.assertNotIn('<table class="days">', shop)
+        marks = re.findall(r'<i class="fl (\w+)">', re.search(r'<a class="stamps".*?</a>', html, re.S)[0])
+        self.assertEqual((len(marks), marks.count("bx")), (24, 1))
+
+    def test_answers_that_cite_genrank(self):
+        """AI 가 GenRank.com 을 출처로 달기 시작했다. 주마다 센 수와 답에 적힌 문장, 그 질문으로 가는 링크를 함께 보여 준다."""
+        part = re.search(r'<section id="echo">.*?</section>', self.pages["index.html"], re.S)[0]
+        text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", part))
+        for want in ("미용실 답변 73개 중 39개", "11월 29일에는 하나도 없었어요", "네이버 AI 브리핑", "보기헤어가 가장 높은 점수를 기록했습니다", "12월 27일 측정"):
+            self.assertIn(want, text)
+        self.assertIn('href="https://www.genrank.com/ko-kr/q/services-beauty-hair--seoul-seodaemun"', part)
+        self.assertIn('href="https://www.genrank.com/ko-kr/c/services-beauty-hair"', part)
+        self.assertEqual(re.findall(r"<dt>(.*?)</dt><dd>(\d+)", part), [("11월 29일", "0"), ("12월 20일", "30"), ("12월 27일", "39")])
 
     def test_first_screen_finds_a_shop_by_name(self):
         """첫 화면에 이름을 적으면 바로 그 집 화환으로 간다. 자바스크립트가 없으면 내 단골집 쪽으로 넘어간다."""
@@ -310,10 +409,10 @@ class Site(unittest.TestCase):
 
         weeks = [json.loads((ROOT / "tests" / "sample" / f).read_text(encoding="utf-8")) for f in ("week0.json", "week.json")]
         site = build.Site(weeks, self.out, "https://example.org/hwahwan/")
-        site.cards = [(site.code(s), s, w["week"]) for w in weeks for s in w["shops"]]
+        site.cards = [(site.code(s), s, w["week"]) for w in weeks for s in [*w["shops"], *w.get("most", {}).get("shops", [])]]
         site.stars = [(site.star_code(s), s) for s in site.now["hundred"]["shops"]]
         pages = og._pages(site)
-        self.assertEqual(len(pages), 19)      # 가게 12곳, 백년가게 4곳, 첫 화면, 백년가게, 내 단골집
+        self.assertEqual(len(pages), 20)      # 가게 13곳, 백년가게 4곳, 첫 화면, 백년가게, 내 단골집
         for name, html in pages:
             found = re.findall(r'<image[^>]*href="(/[^"]+)"', html) + re.findall(r"url\((/static/img/[^)]+)\)", html)
             self.assertGreaterEqual(len(found), 3, name)

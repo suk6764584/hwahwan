@@ -10,15 +10,22 @@
 {{ p.street(shops, of, "l") }}
 <div class="wrap">{{ p.source(source.what, source.href, source.weeks) }}</div>
 </div>
+{% if life is defined and life %}
+<section>
+<div class="wrap week">
+{{ p.life_rows(life, past) }}
+</div>
+</section>
+{% endif %}
 {% if table %}
 <section>
 <div class="wrap">
 <h2>전체 목록</h2>
 <table class="list">
-<thead><tr><th>가게</th><th>영업 허가</th><th>추천한 AI</th></tr></thead>
+<thead><tr><th>가게</th><th>영업 허가</th><th>GenRank.com 답변</th></tr></thead>
 <tbody>
 {% for s in table %}
-<tr><td><a href="{{ link(s) }}">{{ s.name }}</a></td><td class="yr">{{ s.open[:4] }}</td><td><a href="{{ ask(s) }}">{{ bloom(callers(s)) }}{{ who(callers(s), tail=false) }}</a></td></tr>
+<tr><td><a href="{{ link(s) }}">{{ s.name }}</a></td><td class="yr">{% if s.open %}{{ s.open[:4] }}<i>년 허가</i>{% endif %}</td><td><a href="{{ ask(s) }}">{{ bloom(callers(s)) }}{{ who(callers(s), tail=false) }}</a></td></tr>
 {% endfor %}
 </tbody>
 </table>

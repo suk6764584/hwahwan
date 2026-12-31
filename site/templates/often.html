@@ -1,0 +1,30 @@
+{# 네 주 동안 가장 많이 나온 가게 한 곳. 빠진 횟수만큼만 시든 꽃이 꽂혀 있다 #}
+{% extends "shop.html" %}
+{% block give %}<p class="kick">{{ about(s) }}</p><h1>{{ s.name }}에 <span class="nb">화환 보내기</span></h1><p class="lead">4주 <a href="{{ ask(s) }}">GenRank.com 답변 {{ s.asked }}개</a>{% if s.missed %} 중 {{ s.hits }}개에 나왔어요. {{ missed_when(s) | join(", ") | replace("에서 빠짐", "만 빠졌어요") | replace("에서 한 번 빠짐", "에서 한 번 빠졌어요") }}.{% else %}에 빠짐없이 나왔어요. 개근상 받을 가게예요.{% endif %}</p>{% endblock %}
+{% block told %}
+<section id="said">
+<h2>4주 동안 나온 날</h2>
+{% if s.days %}
+<table class="days">
+<thead><tr><th><span class="sr">날짜</span></th>{% for a in ai %}<th scope="col">{{ {"naver-briefing": "네이버 브리핑", "naver-aitab": "네이버 AI탭", "google-overview": "구글 개요"}.get(a, ai[a]) }}</th>{% endfor %}</tr></thead>
+<tbody>
+{% for d in s.days %}
+<tr><th scope="row">{{ day(d.week) }}</th>{% for a in ai %}<td><img src="{{ root }}static/img/f-{{ a }}{{ "-dry" if a not in d.ais }}.webp" alt="{{ "나옴" if a in d.ais else "빠짐" }}" width="40" height="40" loading="lazy"></td>{% endfor %}</tr>
+{% endfor %}
+</tbody>
+</table>
+{% endif %}
+{{ p.source("「" ~ s.q ~ "」", ask(s), span(of)) }}
+<h3 class="sub">{{ day(of) }} AI 답변</h3>
+<ul class="said">
+{% for a in s.ais %}
+<li><img src="{{ root }}static/img/f-{{ a.id }}{{ "-dry" if a.id not in s.now }}.webp" alt="{{ flowers[a.id] }}" width="56" height="56" loading="lazy"><div>{% if a.id in s.now %}<q>{{ a.quote or "가게 이름만 나왔어요." }}</q>{% else %}<p>이번 주 답변에는 없었어요.</p>{% endif %}<cite>{{ ai[a.id] }}, {{ when(of) }}, <a href="{{ ask(s, a) }}">GenRank.com에서 전체 보기</a></cite></div></li>
+{% endfor %}
+</ul>
+<dl class="facts">
+{% if s.open %}<dt>영업 허가</dt><dd>{{ s.open[:4] }}년</dd>{% endif %}
+{% for w, now in after(s) %}<dt>{{ day(w) }}</dt><dd>{{ who(now) ~ " 또 추천" if now else "추천에서 빠짐" }}</dd>{% endfor %}
+<dt>기록</dt><dd><a href="{{ gen }}/e/{{ s.slug | urlencode }}">GenRank.com에서 {{ s.name }} 보기</a></dd>
+</dl>
+</section>
+{% endblock %}

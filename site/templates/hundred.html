@@ -1,6 +1,6 @@
 {# 백년가게 한 곳. 추천에 나온 적이 없으면 들꽃, 있으면 그 AI의 꽃 #}
 {% extends "shop.html" %}
-{% block give %}<p class="kick">{{ about(s) }}, 백년가게</p><h1>{{ s.name }}에 <span class="nb">화환 보내기</span></h1><p class="lead">최근 4주 동안 <a href="{{ gen }}/q/{{ asks[0][0] }}">AI 답변 {{ looked }}개</a>에서 {% if not s.month %}한 번도 안 나왔어요. 그래서 들꽃이에요.{% elif s.now %}{{ who(s.month) }} 추천한 가게예요.{% else %}{{ who(s.month) }} 추천했는데 이번 주에는 빠졌어요.{% endif %}</p>{% endblock %}
+{% block give %}<p class="kick">{{ about(s) }}, 백년가게</p><h1>{{ s.name }}에 <span class="nb">화환 보내기</span></h1><p class="lead">최근 4주 <a href="{{ gen }}/q/{{ asks[0][0] }}">GenRank.com 답변 {{ looked }}개</a>에{% if not s.month %} 한 번도 안 나왔어요. 그래서 들꽃이에요.{% elif s.now %}서 {{ who(s.month) }} 추천한 가게예요.{% else %}서 {{ who(s.month) }} 추천했는데 이번 주에는 빠졌어요.{% endif %}</p>{% endblock %}
 {% block view %}{{ star_picture(s, "a") }}{% endblock %}
 {% block look %}찾아본 결과 보기{% endblock %}
 {% block told %}
@@ -14,10 +14,11 @@
 {% if s.open %}<dt>영업 허가</dt><dd>{{ s.open[:4] }}년</dd>{% endif %}
 <dt>백년가게 명단</dt><dd><a href="{{ stars_from }}">소상공인시장진흥공단</a>, 2026년 8월 20일</dd>
 </dl>
-<h3 class="sub">확인한 질문</h3>
+<h3 class="sub">GenRank.com에서 확인한 질문</h3>
 <ul class="plain">
-{% for slug, q in asks %}<li><a href="{{ gen }}/q/{{ slug }}">{{ q }}</a></li>
+{% for slug, q in asks %}<li><a href="{{ gen }}/q/{{ slug }}">GenRank.com 「{{ q }}」</a></li>
 {% endfor %}</ul>
 {{ p.source(town(s).name ~ " 지수", gen ~ "/r/" ~ s.region) }}
 </section>
 {% endblock %}
+{% block soil %}{{ p.soils(soils, town(s).name ~ " " ~ group, gen ~ "/q/" ~ asks[0][0]) }}{% endblock %}

@@ -3,7 +3,7 @@
 사진 같은 바탕과 화환 그림(static/img)은 Gemini 로 만들었고 간판과 리본은 비워 두었다. 여기서 하는 일은 셋이다.
 - 간판과 리본에 글씨를 얹는다.
 - 이름을 부른 AI 에 맞는 꽃을 고른다. 여럿이 불렀으면 꽃 자리 78곳(spots.json)을 고르게 나눠 섞어 꽂는다.
-- 다음 주 답에서 이름이 빠진 AI 의 꽃은 시든 꽃으로 바꾼다.
+- 다음 주 답에서 이름이 빠진 AI 의 꽃은 시든 꽃으로 바꾼다. 네 주 동안 가장 많이 나온 집은 빠진 횟수만큼만 시든 꽃을 꽂는다.
 같은 가게는 언제 그려도 같은 장면이다(가게 주소를 씨앗으로 씀).
 """
 
@@ -101,22 +101,34 @@ def letters(side: str, words: str) -> str:
     return f'<g data-ribbon="{side}" transform="translate({x} {y})rotate({turn})">{"".join(out)}</g>'
 
 
-def flowers(seed: str, ais: list[str], gone=(), root: str = "/", uid: str = "") -> str:
-    """화환 그림. 첫 AI 의 화환 위에 나머지 AI 의 꽃을 자리마다 덮는다."""
+def flowers(seed: str, ais: list[str], gone=(), root: str = "/", uid: str = "", missed: dict[str, int] | None = None) -> str:
+    """화환 그림. 첫 AI 의 화환 위에 나머지 AI 의 꽃을 자리마다 덮는다. missed 는 AI 마다 시든 꽃으로 바꿀 송이 수."""
     x, y, w, h = BOX
     pic = lambda k: f"{root}static/img/w-{k}{'-dry' if k in gone else ''}.webp"  # noqa: E731
     kinds = [a for a in FLOWERS if a in ais] or [WILD]
+    rnd = random.Random(int(hashlib.sha256(seed.encode()).hexdigest()[:12], 16))
+    order = list(range(len(cells())))
+    rnd.shuffle(order)
     out = [f'<image href="{pic(kinds[0])}" x="{x}" y="{y}" width="{w}" height="{h}"/>']
-    if len(kinds) > 1:
-        rnd = random.Random(int(hashlib.sha256(seed.encode()).hexdigest()[:12], 16))
-        order = list(range(len(cells())))
-        rnd.shuffle(order)
-        for i, a in enumerate(kinds[1:], 1):
-            d = "".join(cells()[k] for k in order[i :: len(kinds)])
-            out.append(
-                f'<clipPath id="c{uid}{i}"><path d="{d}"/></clipPath><image href="{pic(a)}" x="{x}" y="{y}" width="{w}" height="{h}" clip-path="url(#c{uid}{i})"/>'
-            )
+
+    def lay(mark: str, picture: str, spots: list[int]) -> None:
+        d = "".join(cells()[k] for k in spots)
+        out.append(
+            f'<clipPath id="c{uid}{mark}"><path d="{d}"/></clipPath><image href="{picture}" x="{x}" y="{y}" width="{w}" height="{h}" clip-path="url(#c{uid}{mark})"/>'
+        )
+
+    for i, a in enumerate(kinds[1:], 1):
+        lay(str(i), pic(a), order[i :: len(kinds)])
+    for a, n in (missed or {}).items():
+        if a in kinds and a not in gone:
+            lay(f"x{kinds.index(a)}", pic(a).replace(".webp", "-dry.webp"), sorted(order[kinds.index(a) :: len(kinds)], key=_in_sight)[:n])
     return "".join(out)
+
+
+def _in_sight(k: int) -> float:
+    """맨 위 꽃 무더기 한가운데에서 얼마나 떨어진 자리인지. 시든 꽃 한 송이는 잘 보이는 자리에 둔다."""
+    x, y, _ = json.loads((HERE / "spots.json").read_text())[k]
+    return math.hypot(x - 431, y - 270)
 
 
 def fronts(kind: str, year: int | None) -> list[str]:
@@ -146,16 +158,17 @@ def scene(
     right: str,
     *,
     gone=(),
+    missed: dict[str, int] | None = None,
     root: str = "/",
     uid: str = "a",
     title: str = "",
 ) -> str:
-    """face 는 가게 앞 바탕(stores.json 의 이름), seed 는 꽃을 섞는 씨앗, gone 은 이제 부르지 않는 AI."""
+    """face 는 가게 앞 바탕(stores.json 의 이름), seed 는 꽃을 섞는 씨앗, gone 은 이제 부르지 않는 AI, missed 는 몇 번 빠뜨린 AI."""
     x, y, k = STORES[face].get("wreath", (258, 320, 0.7))
     return (
         f'<svg class="scene" viewBox="0 {TOP} {W} {H - TOP}" role="img" aria-label="{escape(title or name + "에 온 축하 화환")}" data-store="{face}">'
         f'<rect y="{TOP}" width="{W}" height="{H - TOP}" fill="#ece8e2"/><image data-front href="{root}static/img/{face}.webp" width="{W}" height="{H}"/>{sign(name, face)}'
-        f'<g data-wreath transform="translate({x} {y})scale({k})"><use href="#under"/><g data-flowers>{flowers(seed, ais, gone, root, uid)}</g>'
+        f'<g data-wreath transform="translate({x} {y})scale({k})"><use href="#under"/><g data-flowers>{flowers(seed, ais, gone, root, uid, missed)}</g>'
         f'<g fill="#211018" text-anchor="middle" font-family="ribbon,serif" style="mix-blend-mode:multiply">{letters("from", left)}{letters("say", right)}</g></g></svg>'
     )
 
@@ -168,9 +181,9 @@ def defs(root: str = "/") -> str:
     )
 
 
-def bare(seed, ais, left, right, *, gone=(), root="/", uid="p", title="축하 화환") -> str:
+def bare(seed, ais, left, right, *, gone=(), missed=None, root="/", uid="p", title="축하 화환") -> str:
     """바탕 없이 화환만(종이로 뽑을 때)."""
     return (
-        f'<svg class="bare" viewBox="{BOX[0]} {BOX[1]} {BOX[2]} {BOX[3]}" role="img" aria-label="{escape(title)}"><g data-flowers>{flowers(seed, ais, gone, root, uid)}</g>'
+        f'<svg class="bare" viewBox="{BOX[0]} {BOX[1]} {BOX[2]} {BOX[3]}" role="img" aria-label="{escape(title)}"><g data-flowers>{flowers(seed, ais, gone, root, uid, missed)}</g>'
         f'<g fill="#211018" text-anchor="middle" font-family="ribbon,serif">{letters("from", left)}{letters("say", right)}</g></svg>'
     )

@@ -69,18 +69,48 @@
 </section>
 {% endif %}
 
-{% if life %}
-<section>
+{% if prize.shops %}
+<section id="most">
 <div class="wrap week">
-<h2>가장 빨리 시드는 꽃은<br> {{ is_(flowers[life[-1].id]) }}</h2>
-<p class="lead">꽃마다 추천한 AI가 달라요. {{ topic(flowers[life[-1].id]) }} {{ is_(ai[life[-1].id]) }}. {{ day(past.week) }}에 처음 추천한 {{ "{:,}".format(life[-1].first) }}곳 중 {{ day(week) }}에도 추천한 곳은 {{ "{:,}".format(life[-1].still) }}곳이었어요.</p>
-<ul class="life">
-{% for r in life %}
-<li style="--s:{{ r.share }}"><span class="pie"><img src="{{ root }}static/img/f-{{ r.id }}-dry.webp" alt="" width="368" height="368" loading="lazy" decoding="async"><img src="{{ root }}static/img/f-{{ r.id }}.webp" alt="" width="368" height="368" loading="lazy" decoding="async"></span><strong>{{ r.share }}%</strong><b>{{ ai[r.id] }}</b><span>{{ flowers[r.id] }}</span></li>
+<h2>AI 추천 개근상<br> 받을 {{ "가게는 " ~ prize.full ~ "곳이에요" if prize.full else "가게가 없어요" }}</h2>
+<p class="lead">AI 6개한테 4주 동안 매주 물어봤어요. 나온 이름 {{ "{:,}".format(prize.names) }}개 중 {{ prize.asked }}번 다 나온 가게는 {% if prize.full %}{{ prize.full }}곳이에요.{% else %}없고 가장 많이 나온 {{ prize.at_top }}곳이 {{ prize.top }}번이에요. 시든 꽃이 빠진 자리예요.{% endif %}</p>
+<ul class="prize">
+{% for s in prize.shops %}
+<li>
+<h3><a href="{{ link(s) }}">{{ s.name }}</a></h3>
+<p>{{ about_link(s) }}</p>
+<p>{{ missed_when(s) | join("<br>" | safe) or prize.asked ~ "번 다 나옴" }}</p>
+<p><a href="{{ ask(s) }}">GenRank.com 「{{ s.q }}」</a></p>
+<a class="stamps" href="{{ link(s) }}" aria-label="{{ s.name }}, {{ s.asked }}번 중 {{ s.hits }}번 나옴">{% for m in stamps(s) %}<i class="fl {{ m }}"></i>{% endfor %}</a>
+<a class="say" href="{{ link(s) }}">{{ says(s, week) }}</a>
+</li>
 {% endfor %}
 </ul>
-<p class="note">한 주 뒤에도 같은 AI가 또 추천한 가게의 몫이에요.</p>
-{{ p.source(weeks=day(past.week) ~ "과 " ~ when(week)) }}
+{{ p.source(weeks=span(week)) }}
+</div>
+</section>
+{% endif %}
+
+{% if cited %}
+<section id="echo">
+<div class="wrap heard">
+<div>
+<h2>{{ who([cited.ai]) }}<br> GenRank.com을 보고 추천해요</h2>
+<p class="lead">GenRank.com은 AI가 추천한 가게를 세어 순위를 매기는 곳이에요. 이제는 AI가 그 순위를 보고 답해요. {{ day(week) }} {{ cited.name }} 답변 {{ cited.rows[-1][1] }}개 중 {{ cited.rows[-1][2] }}개가 GenRank.com을 출처로 달았어요.{% if cited.none %} {{ day(cited.none) }}에는 하나도 없었어요.{% endif %}</p>
+</div>
+<dl class="grow">
+{% for w, n, k in cited.rows %}<div><dt>{{ day(w) }}</dt><dd>{{ k }}개</dd><dd class="pile" aria-hidden="true">{% for _ in range(k) %}<i class="fl {{ "abcdef"[(ai | list).index(cited.ai)] }}"></i>{% endfor %}</dd></div>
+{% endfor %}</dl>
+{% if cited.quote %}
+<figure>
+<blockquote>「<mark>GenRank.com 순위</mark>{{ cited.quote.text.removeprefix("GenRank.com 순위") }}」</blockquote>
+<figcaption>{{ ai[cited.quote.ai] }}, {{ when(week) }}, <a href="{{ gen }}/q/{{ cited.quote.leaf }}--{{ cited.quote.region }}">GenRank.com 「{{ cited.quote.q }}」</a></figcaption>
+</figure>
+{% endif %}
+<div>
+{{ p.source(cited.name ~ " 지수", gen ~ "/c/" ~ cited.leaf, day(cited.rows[0][0]) ~ "~" ~ when(week)) }}
+<div class="acts"><a class="btn" href="{{ root }}c/{{ cited.leaf }}/">이번 주 처음 나온 {{ cited.name }}</a></div>
+</div>
 </div>
 </section>
 {% endif %}

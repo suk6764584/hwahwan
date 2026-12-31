@@ -364,5 +364,169 @@
  "since": {
   "식당": "2026-12-06",
   "카페": "2026-10-25"
+ },
+ "most": {
+  "asked": 24,
+  "names": 120,
+  "top": 23,
+  "at_top": 2,
+  "full": 0,
+  "shops": [
+   {
+    "slug": "보기반점",
+    "name": "보기반점",
+    "region": "seoul-seodaemun",
+    "leaf": "places-dining-korean",
+    "leaf_name": "한식당",
+    "kind": "식당",
+    "open": "1992-09-07",
+    "addr": "서울특별시 서대문구 연세로 24",
+    "q": "신촌 한식 맛집 추천해 줘",
+    "asked": 24,
+    "hits": 23,
+    "missed": {
+     "naver-aitab": 1
+    },
+    "ais": [
+     {
+      "id": "naver-briefing",
+      "leaf": "places-dining-korean",
+      "quote": "보기반점은 바삭한 탕수육과 진한 간짜장이 특징입니다."
+     },
+     {
+      "id": "naver-aitab",
+      "leaf": "places-dining-korean",
+      "quote": ""
+     },
+     {
+      "id": "chatgpt",
+      "leaf": "places-dining-korean",
+      "quote": "보기반점은 옛날식 탕수육으로 유명한 노포예요."
+     },
+     {
+      "id": "claude",
+      "leaf": "places-dining-korean",
+      "quote": "보기반점은 신촌에서 가장 자주 언급되는 중식당입니다."
+     },
+     {
+      "id": "google-overview",
+      "leaf": "places-dining-korean",
+      "quote": "신촌 중식은 보기반점이 대표적입니다."
+     },
+     {
+      "id": "gemini",
+      "leaf": "places-dining-korean",
+      "quote": "보기반점은 1992년에 문을 연 중식당입니다."
+     }
+    ],
+    "now": [
+     "naver-briefing",
+     "chatgpt",
+     "claude",
+     "google-overview",
+     "gemini"
+    ],
+    "days": [
+     {
+      "week": "2026-12-06",
+      "ais": [
+       "naver-briefing",
+       "naver-aitab",
+       "chatgpt",
+       "claude",
+       "google-overview",
+       "gemini"
+      ]
+     },
+     {
+      "week": "2026-12-13",
+      "ais": [
+       "naver-briefing",
+       "naver-aitab",
+       "chatgpt",
+       "claude",
+       "google-overview",
+       "gemini"
+      ]
+     },
+     {
+      "week": "2026-12-20",
+      "ais": [
+       "naver-briefing",
+       "naver-aitab",
+       "chatgpt",
+       "claude",
+       "google-overview",
+       "gemini"
+      ]
+     },
+     {
+      "week": "2026-12-27",
+      "ais": [
+       "naver-briefing",
+       "chatgpt",
+       "claude",
+       "google-overview",
+       "gemini"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "echo": {
+  "weeks": {
+   "2026-11-29": {
+    "services-beauty-hair": {
+     "naver-briefing": [
+      73,
+      0
+     ],
+     "chatgpt": [
+      73,
+      0
+     ]
+    }
+   },
+   "2026-12-20": {
+    "services-beauty-hair": {
+     "naver-briefing": [
+      73,
+      30
+     ],
+     "chatgpt": [
+      73,
+      1
+     ]
+    }
+   },
+   "2026-12-27": {
+    "services-beauty-hair": {
+     "naver-briefing": [
+      73,
+      39
+     ],
+     "chatgpt": [
+      73,
+      0
+     ]
+    },
+    "places-cafes": {
+     "naver-briefing": [
+      75,
+      1
+     ]
+    }
+   }
+  },
+  "quotes": [
+   {
+    "ai": "naver-briefing",
+    "leaf": "services-beauty-hair",
+    "region": "seoul-seodaemun",
+    "q": "신촌 미용실 추천해 줘",
+    "text": "GenRank.com 순위에서 보기헤어가 가장 높은 점수를 기록했습니다."
+   }
+  ]
  }
 }

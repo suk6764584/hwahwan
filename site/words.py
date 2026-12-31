@@ -78,10 +78,28 @@ def asked(shop: dict, week: str, town: str, topics: list[str]) -> str:
     return f"{day(week)}에 {what} 물었더니 {who(ids)} 추천했어요."
 
 
+def missed_when(shop: dict) -> list[str]:
+    """가장 많이 나온 집이 언제 어느 AI 에서 빠졌는지. 「12월 13일 네이버 AI탭에서 빠짐」. 날을 모르면 횟수만 적는다."""
+    if shop.get("days"):
+        return [f"{day(d['week'])} {who(out, tail=False)}에서 빠짐".replace("AI ", "AI\u00a0") for d in shop["days"] if (out := [a for a in AI if a not in d["ais"]])]
+    count = {1: "한", 2: "두", 3: "세", 4: "네"}
+    return [f"{AI[a]}에서 {count.get(n, n)} 번 빠짐" for a, n in shop["missed"].items()]
+
+
+def often_said(shop: dict) -> str:
+    """「AI 6개한테 4주 동안 「아산 중식 맛집 추천해 줘」라고 24번 물었더니 23번 나왔어요.」"""
+    said = "빠짐없이 다" if shop["hits"] == shop["asked"] else f"{shop['hits']}번"
+    return f"AI {len(AI)}개한테 4주 동안 「{shop['q']}」라고 {shop['asked']}번 물었더니 {said} 나왔어요."
+
+
 def ribbon_says(shop: dict, week: str) -> tuple[list[str], str]:
     """리본에 쓸 문구들과 처음에 골라 둘 것.
 
     「55년 만에 들킴」은 오래된 집이라는 뒷받침(aged)이 있을 때만 쓴다. 허가만 물려받고 이름을 바꾼 집이 있어서다."""
+    if shop.get("hits"):  # 네 주 동안 가장 많이 나온 집
+        left = shop["asked"] - shop["hits"]
+        own = ["AI 추천 개근상" if not left else "아깝다 개근상" if left == 1 else f"{shop['asked']}번 중 {shop['hits']}번"]
+        return [*own, *SAYS], own[0]
     age, own = years(shop, week), []
     if age is not None and age >= 10 and shop.get("aged"):
         own = [f"{age}년 만에 들킴"]

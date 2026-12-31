@@ -1,6 +1,8 @@
 """한 주치 자료 만들기: GenRank.com 답 → 처음 불린 이름 → 인허가 확인 → data/weeks/<주>.json, data/names/<주>/<동네>.json
 
 쓰는 법: GENRANK_API_KEY=… python pipeline/build_data.py [--week 2026-12-20] [--redo]
+- 매주 갱신은 .github/workflows/weekly.yml 이 맡는다. cron "20 22 * * 0-5"(한국 시각 월~토 07:20)에 이 파일을 돌려
+  새 측정이 끝났으면 받고, 쪽을 다시 만들어 배포한다. 새 측정이 없으면 아무것도 하지 않는다.
 - 하루 몫이 모자라면 받은 데까지로 만들고 끝낸다. 다음 날 다시 돌리면 이어서 받는다(받은 답은 cache/ 에 있고 저장소에는 올리지 않는다).
 - 질문을 다 받은 주는 다시 받지 않는다. 고르는 규칙을 고쳐서 다시 만들 때는 --redo 를 준다.
 - 공개하는 자료에는 가게마다 필요한 것만 담는다. 답 전체나 이름 목록을 그대로 다시 싣지 않는다(GenRank.com 이용약관 3조).
@@ -13,10 +15,12 @@ import json
 from collections import Counter, defaultdict
 from pathlib import Path
 
+import echo
 import genrank
 import hundred
 import ledger
 import names
+import often
 import pick
 from ais import ORDER, ai_id, labels, place_of
 from places import LEAVES, REGIONS, WIDE, full
@@ -221,7 +225,7 @@ def make(
         s
         for p in sorted((data / "weeks").glob("*.json"))
         if p.stem < week
-        for s in json.loads(p.read_text(encoding="utf-8"))["shops"]
+        for s in often.standing(json.loads(p.read_text(encoding="utf-8")))
     ]
     known = ledger.Ledger(data / "known")
     known.learn({s: {week: a} for s, a in answers.items()})
@@ -232,6 +236,7 @@ def make(
         star = hundred.is_listed(s, where)
         shops.append({**s, "hundred": star, "aged": s["aged"] or star})
     table = index(answers)
+    cited = echo.keep(data / "echo.json", week, echo.count(answers))
     out = dict(
         week=week,
         asked=len(slugs),
@@ -248,9 +253,12 @@ def make(
         asks={s: a["question"]["text"] for s, a in answers.items()},
         reads=reads(answers),
         still=again(answers, older),
+        echo=dict(weeks={w: rows for w, rows in cited.items() if w <= week}, quotes=echo.quotes(answers)[:6]),
     )
     if all((a.get("cells_4w") or {}).get("to_week") == week for a in answers.values()):  # 지난 주를 나중에 만들 때는 뺀다
         out["hundred"] = hundred.check(answers, listed, book)
+        if len(answers) == len(slugs):  # 전국을 다 받은 주에만 「24번 다 나온 가게는 없다」고 말할 수 있다
+            out["most"] = often.check(answers, book, past=lambda slug, w: read(api, [slug], w, latest, cache).get(slug))
     made.parent.mkdir(parents=True, exist_ok=True)
     made.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
     (data / "names" / week).mkdir(parents=True, exist_ok=True)
@@ -283,9 +291,9 @@ def main(args: list[str] | None = None, api=None, root: Path = here) -> None:
     except genrank.QuotaExceeded as e:  # 회차를 묻기도 전에 몫이 없는 날. 지난 자료를 그대로 두고 다음 날 다시 한다
         print(f"새로 받지 못했습니다: {e}")
         return
-    star = w.get("hundred", dict(all=0, never=0))
+    star, most = w.get("hundred", dict(all=0, never=0)), w.get("most", dict(asked=0, top=0, full=0))
     print(
-        f"{w['week']} 주: 질문 {w['questions']}/{w['asked']}개, 처음 나온 이름 {w['new_names']}개, 영업을 확인한 집 {len(w['shops'])}곳, 앞선 화환 가운데 다시 불린 집 {len(w['still'])}곳, 백년가게 {star['all']}곳 가운데 안 불린 집 {star['never']}곳, API {api.calls}번"
+        f"{w['week']} 주: 질문 {w['questions']}/{w['asked']}개, 처음 나온 이름 {w['new_names']}개, 영업을 확인한 집 {len(w['shops'])}곳, 앞선 화환 가운데 다시 불린 집 {len(w['still'])}곳, 백년가게 {star['all']}곳 가운데 안 불린 집 {star['never']}곳, 네 주 동안 {most['asked']}번 물어 가장 많이 나온 횟수 {most['top']}번(빠짐없이 나온 집 {most['full']}곳), API {api.calls}번"
     )
 
 
