@@ -1,101 +1,109 @@
 {% extends "base.html" %}
 {% block main %}
+<a class="strip" href="{{ root }}sent/" hidden data-strip></a>
 <div class="wrap open">
 <h1>AI 추천에 처음 뜬<br> 동네 가게에 화환 보내기</h1>
-<p class="lead">챗GPT나 네이버 AI한테 동네 맛집을 물어보면 가게를 추천해 줘요. {{ day(week) }}에 처음 추천된 가게만 {{ "{:,}".format(shops | length) }}곳이에요. 사장님들은 아마 모르실 거예요.</p>
+<p class="lead" data-lead><a href="{{ gen }}/r">{{ day(week) }} AI 답변</a>에 가게 {{ "{:,}".format(shops | length) }}곳이 처음 나왔어요. {% if past %}한 주면 <a href="#week">열 곳 중 {{ past.word }} 곳</a>은 사장님도 모르게 빠져요.{% else %}사장님은 아직 모르실 거예요.{% endif %}</p>
 <form class="go" action="{{ root }}mine/" data-go>
-<input name="n" type="text" maxlength="14" autocomplete="off" spellcheck="false" enterkeyhint="go" placeholder="가게 이름" aria-label="가게 이름">
-<button class="btn main">화환 보내기</button>
+<a class="where" href="{{ root }}r/" data-where>전국</a>
+<input name="n" type="text" maxlength="14" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="가게 이름" aria-label="가게 이름">
+<button class="btn main">찾기</button>
 <div class="hits" hidden data-panel><ul data-hits></ul><p class="note state" role="status" data-state></p></div>
 </form>
+<p class="note state" role="status" data-town-state></p>
 </div>
-{{ p.street(lead, week, "h", main=true, heading="이번 주 처음 나온 가게") }}
+<div data-town-street>
+{{ p.street(lead, week, "h", heading="이번 주 처음 나온 가게") }}
+<div class="wrap">{{ p.source() }}</div>
+</div>
 <div class="wrap">
-{{ p.source() }}
-<p class="note" data-due="{{ monday }}" data-week="{{ day(week) }}">{{ next_day }} 월요일에 업데이트돼요.</p>
+<p class="note"><span data-due="{{ monday }}" data-week="{{ day(week) }}">다음 추천은 {{ next_day }} 월요일에 올라와요.</span></p>
 {% if got < asked_all %}<p class="note">이번 주는 질문 {{ asked_all }}개 중 {{ got }}개까지 받았어요. 나머지 가게는 내일 더해져요.</p>
 {% endif %}
 <p class="note">{{ counted }} 나온 이름과 비교했어요.</p>
 </div>
+<nav class="kinds" aria-label="업종별로 보기">
+{% for k in kinds_now %}<a href="{{ root }}c/{{ k.key }}/">{{ k.name }} <small>{{ k.count }}</small></a>
+{% endfor %}{% if old %}<a href="{{ root }}old/">오래된 가게</a>{% endif %}
+</nav>
 
-<section id="sent" class="wrap" data-sent>
-<h2>내가 보낸 화환</h2>
-<p class="lead" data-none>보낸 화환은 여기에 모여요. 월요일마다 새 추천이 나오면 꽃이 그대로인지 시들었는지 볼 수 있어요.</p>
-<ul class="years stars sent" data-list hidden></ul>
-<p class="note state" role="status" data-state></p>
-<p class="note" data-some hidden>이 기기에만 저장돼요. <a href="{{ root }}monday.ics">월요일 아침 알림 받기</a></p>
-</section>
-
-{% if unknown %}
 <section>
-<div class="wrap" style="padding-bottom:26px">
-<h2>AI 추천에 없는<br> 백년가게 {{ hundred.never }}곳</h2>
-<p class="lead">백년가게는 30년 넘게 장사한 집 중에서 소상공인시장진흥공단이 뽑은 가게예요. 식당, 카페, 빵집 {{ hundred.all }}곳을 찾아봤는데 {{ hundred.never }}곳은 최근 4주 동안 한 번도 안 나왔어요. 이런 가게에는 들꽃 화환을 보내요.</p>
-{{ p.star_source() }}
+<div class="wrap counter">
+<figure>
+<img src="{{ root }}static/img/counter.webp" alt="식당 계산대에 세워 둔 휴대폰을 사장님이 들여다보는 모습" width="864" height="1152" loading="lazy" decoding="async">
+<div class="screen" aria-hidden="true">{{ on_counter }}<b>{{ lead[0].name }} 사장님,<br>화환 왔습니다</b></div>
+</figure>
+<div>
+<h2>계산할 때<br> 휴대폰을 세워 보세요</h2>
+<p class="lead">화환이 나타나고 「화환 왔습니다. {{ lead[0].name }} 사장님 계세요?」 하고 소리가 나요. 앱을 깔거나 로그인할 필요는 없어요.</p>
+<div class="acts"><a class="btn main" href="{{ link(lead[0]) }}#stand">세워 보기</a></div>
 </div>
-{{ p.star_street(unknown, "u") }}
-<div class="wrap">
-<div class="acts"><a class="btn main" href="{{ root }}100/">우리 동네 백년가게 찾기</a></div>
-{% if found %}<p class="note" style="margin-top:18px">이번 주에 처음 추천된 백년가게도 {{ found | length }}곳 있어요. {% for s in found %}<a href="{{ link(s) }}">{{ s.name }}</a>{{ ", " if not loop.last }}{% endfor %}</p>{% endif %}
-</div>
-</section>
-{% endif %}
-
-{% if old %}
-<section>
-<div class="wrap">
-<h2>오래된 가게인데<br> 이제야 나왔어요</h2>
-<p class="lead">AI가 노포라고 소개했거나 백년가게인 집만 모았어요. 숫자는 영업 허가를 받은 해예요.</p>
-{{ p.by_year(old) }}
-<div class="acts"><a class="btn" href="{{ root }}old/">더 보기</a></div>
-{{ p.source() }}
 </div>
 </section>
-{% endif %}
 
 {% if past %}
-<section>
-<div class="wrap" style="padding-bottom:26px">
-<h2>지난주 {{ "{:,}".format(past.all) }}곳 중<br> {{ "{:,}".format(past.all - past.again) }}곳은 이번 주에 빠졌어요</h2>
-<p class="lead">추천에서 빠진 가게는 화환 꽃이 시들어요. 다시 나오면 살아나니까 다음 주에 또 확인해 보세요.</p>
-{{ p.source(weeks=day(past.week) ~ "과 " ~ when(week)) }}
+<section id="week">
+<div class="wrap week">
+<h2>처음 나온 가게 열 곳 중<br> {{ past.word }} 곳은 한 주 만에 빠져요</h2>
+<p class="lead">{{ day(past.week) }}에 처음 나온 {{ "{:,}".format(past.all) }}곳 중 {{ "{:,}".format(past.all - past.again) }}곳이 {{ day(week) }} 답변에는 없었어요. 축하는 이번 주에 보내세요.</p>
+<div class="ten" role="img" aria-label="화환 열 개 중 {{ past.word }} 개가 시들었어요">
+{% for name in past.ten %}<img src="{{ root }}static/img/m-{{ name }}.webp" alt="" width="150" height="280" loading="lazy" decoding="async">{% endfor %}
 </div>
-{{ p.street(past.shops, past.week, "p", eager=0, heading="지난주에 처음 나온 가게") }}
+<dl class="split" style="--keep:{{ 10 - past.of_ten }}">
+<div><dt>이번 주에도 나옴</dt><dd>{{ "{:,}".format(past.again) }}곳</dd></div><div><dt>빠짐</dt><dd>{{ "{:,}".format(past.all - past.again) }}곳</dd></div>
+</dl>
+{{ p.source(weeks=day(past.week) ~ "과 " ~ when(week)) }}
+<p class="note"><a href="{{ root }}last/">지난주 가게 보기</a></p>
+</div>
 </section>
 {% endif %}
 
-<section id="town">
-<div class="wrap">
-<h2>동네별로 보기</h2>
-<p class="lead">숫자는 {{ day(week) }}에 처음 나온 가게 수예요.</p>
-{{ p.towns() }}
-{{ p.source() }}
-</div>
-</section>
-
+{% if life %}
 <section>
-<div class="wrap">
-<h2>꽃마다 추천한 AI가 달라요</h2>
-<p class="lead">노란 거베라가 꽂혀 있으면 네이버 AI 브리핑이 추천한 가게예요. 여러 AI가 추천하면 꽃이 섞여요. AI가 식당을 추천할 때 출처로 가장 많이 단 사이트도 적어 뒀어요.</p>
-<ul class="blooms">
-{% for a, flower in flowers.items() %}
-<li><img src="{{ root }}static/img/f-{{ a }}.webp" alt="" width="368" height="368" decoding="async"><b>{{ ai[a] }}</b><span>{{ flower }}, 이번 주 {{ "{:,}곳".format(calls[a]) if calls[a] else "0곳" }}{% if a in soils %}<br>출처 1위 {{ soils[a].top[0].name }}({{ soils[a].top[0].share }}%){% endif %}</span></li>
+<div class="wrap week">
+<h2>가장 빨리 시드는 꽃은<br> {{ is_(flowers[life[-1].id]) }}</h2>
+<p class="lead">꽃마다 추천한 AI가 달라요. {{ topic(flowers[life[-1].id]) }} {{ is_(ai[life[-1].id]) }}. {{ day(past.week) }}에 처음 추천한 {{ "{:,}".format(life[-1].first) }}곳 중 {{ day(week) }}에도 추천한 곳은 {{ "{:,}".format(life[-1].still) }}곳이었어요.</p>
+<ul class="life">
+{% for r in life %}
+<li style="--s:{{ r.share }}"><span class="pie"><img src="{{ root }}static/img/f-{{ r.id }}-dry.webp" alt="" width="368" height="368" loading="lazy" decoding="async"><img src="{{ root }}static/img/f-{{ r.id }}.webp" alt="" width="368" height="368" loading="lazy" decoding="async"></span><strong>{{ r.share }}%</strong><b>{{ ai[r.id] }}</b><span>{{ flowers[r.id] }}</span></li>
 {% endfor %}
-<li><img src="{{ root }}static/img/f-wild.webp" alt="" width="368" height="368" decoding="async"><b>추천에 없는 가게</b><span>들꽃</span></li>
-<li><img src="{{ root }}static/img/f-naver-aitab-dry.webp" alt="" width="368" height="368" decoding="async"><b>이번 주에 빠진 가게</b><span>시든 꽃</span></li>
 </ul>
-{{ p.source("식당 지수", gen ~ "/c/places-dining") }}
+<p class="note">한 주 뒤에도 같은 AI가 또 추천한 가게의 몫이에요.</p>
+{{ p.source(weeks=day(past.week) ~ "과 " ~ when(week)) }}
 </div>
 </section>
+{% endif %}
+
+{% if hundred.shops %}
+<section>
+<div class="wrap duo">
+<div class="say-it">
+<h2>AI 추천에 없는<br> 백년가게 {{ hundred.never }}곳</h2>
+<p class="lead">30년 넘게 장사해서 소상공인시장진흥공단이 뽑은 식당, 카페, 빵집이 {{ hundred.all }}곳 있어요. 한 곳에 한 송이씩 심었어요. 흰 들꽃이 최근 4주 동안 한 번도 안 나온 가게예요.</p>
+</div>
+<a class="field" href="{{ root }}100/" aria-label="백년가게 {{ hundred.all }}곳 중 {{ hundred.never }}곳이 흰 들꽃이에요. 백년가게 보기">
+{% for name, n, marks in bed %}{% for m in marks %}<i class="fl {{ m }}"></i>{% endfor %}{% endfor %}
+</a>
+<div>
+<ul class="legend">
+{% for name, n, marks in bed %}<li><i class="fl {{ most(marks) }}"></i>{{ name }} {{ n }}곳</li>
+{% endfor %}</ul>
+{{ p.star_source() }}
+<div class="acts"><a class="btn" href="{{ root }}100/">우리 동네 백년가게 찾기</a></div>
+</div>
+</div>
+</section>
+{% endif %}
 
 <section>
-<div class="wrap pair">
-<div>{{ kitchen }}</div>
+<div class="wrap kitchen">
+<a class="pic" href="{{ root }}mine/" aria-label="직접 만들기">{{ kitchen }}</a>
 <div>
-<h2>목록에 없어도<br> 보낼 수 있어요</h2>
-<p class="lead">단골 분식집도, 엄마네 부엌도 돼요. 이름을 적으면 간판에 들어가요.</p>
-<div class="acts"><a class="btn main" href="{{ root }}mine/">직접 만들기</a></div>
+<h2>엄마네 부엌에도 보내세요</h2>
+<p class="lead">목록에 없는 단골집이나 우리 집은 이름을 적으면 간판에 들어가요.</p>
+<div class="acts"><a class="btn" href="{{ root }}mine/">직접 만들기</a></div>
 </div>
 </div>
 </section>
+{{ p.town_sheet() }}
 {% endblock %}

@@ -162,7 +162,7 @@ class Site(unittest.TestCase):
         self.assertIn("data.listed", (self.out / "static" / "app.js").read_text(encoding="utf-8"))
 
     def test_sent_wreaths_can_be_checked_every_monday(self):
-        """보낸 화환이 시들었는지 첫 화면에서 다시 본다. 쪽이 있는 모든 가게의 이번 주 상태표와 월요일 달력 알림을 함께 낸다."""
+        """보낸 화환이 시들었는지 다시 본다. 쪽이 있는 모든 가게의 이번 주 상태표와 월요일 달력 알림을 함께 낸다."""
         now = json.loads((self.out / "n" / "now.json").read_text(encoding="utf-8"))
         pages = {n.removesuffix("/index.html") for n in self.pages if n[:2] in ("w/", "b/")}
         self.assertEqual(set(now["now"]), pages)
@@ -173,11 +173,11 @@ class Site(unittest.TestCase):
         self.assertEqual(called("지난국밥"), [])  # 지난주에 나왔다가 이번 주에 빠진 집
         self.assertEqual((called("보기설렁탕"), called("보기면옥")), (["naver-aitab"], []))
         self.assertEqual((now["week"], now["monday"]), ("2026-12-27", "1월 4일"))
-        home = self.pages["index.html"]
-        self.assertRegex(home, r'id="sent"[^>]*data-sent')
-        self.assertIn("월요일마다", re.search(r'id="sent".*?</section>', home, re.S)[0])
+        self.assertRegex(self.pages["sent/index.html"], r"data-sent>.*월요일마다")
+        self.assertIn('href="/hwahwan/monday.ics">1월 4일 새 추천 알림 받기</a>', self.pages["index.html"])
+        self.assertIn('href="/hwahwan/sent/" hidden data-strip', self.pages["index.html"])      # 보낸 것이 있으면 첫 화면 맨 위에 소식이 뜬다
         event = (self.out / "monday.ics").read_bytes().decode("utf-8")
-        for want in ("DTSTART:20270104T000000Z\r\n", "RRULE:FREQ=WEEKLY;COUNT=4\r\n", "https://example.org/hwahwan/#sent"):
+        for want in ("DTSTART:20270104T000000Z\r\n", "RRULE:FREQ=WEEKLY;COUNT=4\r\n", "https://example.org/hwahwan/sent/"):
             self.assertIn(want, event.replace("\r\n ", ""))
         self.assertLessEqual(max(len(line.encode()) for line in event.split("\r\n")), 75)
 
@@ -199,6 +199,65 @@ class Site(unittest.TestCase):
         for n in ("index.html", "about/index.html"):
             self.assertIn("식당은 12월 6일부터, 카페는 10월 25일부터", re.sub(r"<[^>]+>", "", self.pages[n]).replace("\u00a0", " "), n)
 
+    def test_first_screen_can_change_to_any_town(self):
+        """첫 화면의 동네 창에는 이번 주 가게가 있는 동네가 모두 있고, 그 동네 쪽마다 옮겨 올 첫 줄과 가게 줄이 있다."""
+        sheet = re.search(r"<dialog.*?</dialog>", self.pages["index.html"], re.S)[0]
+        towns = set(re.findall(r'href="/hwahwan/(r/[\w-]+/)" data-town=', sheet))
+        self.assertEqual(towns, {n.removesuffix("index.html") for n in self.pages if n.startswith("r/") and n != "r/index.html"})
+        for n in ("index.html", *(t + "index.html" for t in towns)):
+            self.assertRegex(self.pages[n], r'<p class="lead" data-lead><a href="https://www\.genrank\.com/ko-kr/r', n)
+            self.assertRegex(self.pages[n], r"<div data-town-street>.*?<article", n)
+
+    def test_first_source_link_comes_early(self):
+        """검색 로봇이나 읽어 주는 기기가 그림보다 자료와 출처 링크를 먼저 만난다."""
+        home = self.pages["index.html"]
+        self.assertLess(home.index("https://www.genrank.com/ko-kr/r"), home.index("<svg"))
+        card = re.search(r'<article class="shop">.*?</article>', home, re.S)[0]
+        self.assertLess(card.index("https://www.genrank.com/ko-kr/q/"), card.index("<svg"))
+
+    def test_decades_add_up(self):
+        """십 년씩 묶은 목록은 중간에 끊지 않는다. 적어 둔 숫자와 줄 수가 같고, 업종 쪽에는 허가 연도를 아는 가게가 모두 있다."""
+        week = json.loads((ROOT / "tests" / "sample" / "week.json").read_text(encoding="utf-8"))
+        for n, h in self.pages.items():
+            folds = re.findall(r"<summary><b>(.*?)</b><span>(\d+)곳</span></summary>(.*?)</details>", h, re.S)
+            for name, count, rows in folds:
+                self.assertEqual(int(count), len(re.findall(r"<li>", rows)), (n, name))
+            if n.startswith("c/"):
+                leaf = n.split("/")[1]
+                self.assertEqual(sum(int(c) for _, c, _ in folds), sum(s["leaf"] == leaf and bool(s.get("open")) for s in week["shops"]), n)
+
+    def test_one_flower_for_each_hundred_year_shop(self):
+        """꽃밭의 꽃 수는 명단의 가게 수와 같고, 흰 들꽃은 한 번도 안 나온 가게 수와 같다."""
+        week = json.loads((ROOT / "tests" / "sample" / "week.json").read_text(encoding="utf-8"))["hundred"]
+        bed = re.search(r'<a class="field".*?</a>', self.pages["index.html"], re.S)[0]
+        marks = re.findall(r'<i class="fl (\w+)">', bed)
+        self.assertEqual((len(marks), marks.count("w"), marks.count("n")), (week["all"], week["never"], week["near"]))
+
+    def test_how_long_each_flower_lasts(self):
+        """지난주에 처음 추천한 가게를 같은 AI 가 이번 주에도 추천한 몫. 손으로 센 것과 같아야 한다."""
+        sys.path[:0] = [str(ROOT / "site"), str(ROOT / "pipeline")]
+        import build
+
+        weeks = [json.loads((ROOT / "tests" / "sample" / n).read_text(encoding="utf-8")) for n in ("week0.json", "week.json")]
+        first, still = {}, {}
+        for s in weeks[0]["shops"]:
+            for a in s["ais"]:
+                first[a["id"]] = first.get(a["id"], 0) + 1
+                still[a["id"]] = still.get(a["id"], 0) + (a["id"] in weeks[1]["still"].get(build.Site.code(s), []))
+        with tempfile.TemporaryDirectory() as d:
+            life = build.Site(weeks, Path(d), "https://example.org/hwahwan/").bloom_life()
+        self.assertEqual({r["id"]: (r["first"], r["still"]) for r in life}, {a: (n, still[a]) for a, n in first.items()})
+        self.assertEqual([r["share"] for r in life], sorted((r["share"] for r in life), reverse=True))
+
+    def test_nothing_stays_dark_after_a_tap(self):
+        """손가락으로 누르면 :hover 가 남아 단추가 검게 굳는다. 마우스가 있을 때만 쓰고, 누를 때 번쩍이는 색도 끈다."""
+        css = (ROOT / "site" / "static" / "style.css").read_text(encoding="utf-8")
+        mouse = css[(i := css.index("@media (hover: hover) and (pointer: fine) {")) : css.index("\n}", i)]
+        self.assertEqual(css.count(":hover"), mouse.count(":hover"))
+        for want in ("-webkit-tap-highlight-color: transparent", "touch-action: manipulation", "env(safe-area-inset-bottom)"):
+            self.assertIn(want, css)
+        self.assertIn("viewport-fit=cover", self.pages["index.html"])
+
     def test_each_answer_links_to_its_own_question(self):
         """AI마다 다른 질문에서 말했으면 답변도 그 질문으로 이어진다. 첫머리에는 질문을 그대로 옮기지 않고 무엇을 물었는지만 적는다."""
         h = next(h for n, h in self.pages.items() if n.startswith("w/") and "<h1>보기과자점" in h)
@@ -211,8 +270,8 @@ class Site(unittest.TestCase):
         gone = next(h for n, h in self.pages.items() if n.startswith("w/") and "지난국밥 사장님" in h)
         self.assertIn("w-naver-aitab-dry.webp", gone)
         self.assertIn("12월 27일에는 빠져서 꽃이 시들었어요", gone)
-        home = re.search(r"지난주에 처음 나온 가게.*?</article>", self.pages["index.html"], re.S)[0]
-        self.assertIn("-dry.webp", home)      # 시들었다는 말 바로 아래에는 시든 화환부터 세운다
+        first = re.search(r'<article class="shop">.*?</article>', self.pages["last/index.html"], re.S)[0]
+        self.assertIn("-dry.webp", first)      # 빠졌다는 말 바로 아래에는 시든 화환부터 세운다
         half = next(h for n, h in self.pages.items() if n.startswith("w/") and "지난냉면 사장님" in h)
         self.assertIn("w-naver-briefing-dry.webp", half)
         self.assertIn("w-google-overview.webp", half)
@@ -240,7 +299,7 @@ class Site(unittest.TestCase):
         week["regions"] = {f"r{i}": dict(name=f"동네{i}", full="서울", sido="서울") for i in range(9)}
         site = build.Site([week], self.out, "https://example.org/hwahwan/")
         row = [site.face[site.code(s)] for s in site.lead]
-        self.assertEqual(len(row), 9)
+        self.assertEqual(len(row), 8)
         self.assertTrue(all(a != b for a, b in zip(row, row[1:])), row)
 
     def test_share_pictures_find_their_images(self):
@@ -256,7 +315,7 @@ class Site(unittest.TestCase):
         pages = og._pages(site)
         self.assertEqual(len(pages), 19)      # 가게 12곳, 백년가게 4곳, 첫 화면, 백년가게, 내 단골집
         for name, html in pages:
-            found = re.findall(r'<image[^>]*href="(/[^"]+)"', html)
+            found = re.findall(r'<image[^>]*href="(/[^"]+)"', html) + re.findall(r"url\((/static/img/[^)]+)\)", html)
             self.assertGreaterEqual(len(found), 3, name)
             for u in found:
                 self.assertTrue((self.out / u[1:]).is_file(), (name, u))
@@ -278,7 +337,7 @@ class Site(unittest.TestCase):
     def test_same_letters_in_python_and_browser(self):
         """리본 글씨 자리는 파이썬(첫 HTML)과 브라우저(고쳐 쓸 때)가 같은 식으로 셈해야 글씨가 튀지 않는다."""
         squeeze = lambda p: re.sub(r"\s+|\b0(?=\.)", "", (ROOT / p).read_text(encoding="utf-8"))
-        js, py = squeeze("site/js/5_ribbon.js").replace("ROOM", "room"), squeeze("site/scene.py")
+        js, py = squeeze("site/static/app.js").replace("ROOM", "room"), squeeze("site/scene.py")
         for rule in ("47,room/(units*1.06)", "fs*1.28,room/units", "(room-units*step)*.32"):
             self.assertIn(rule, js)
             self.assertIn(rule, py)

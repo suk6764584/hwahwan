@@ -1,13 +1,15 @@
-{# 동네, 질문, 업종, 영업 허가로 묶은 쪽이 함께 쓰는 틀 #}
+{# 동네, 질문, 업종, 영업 허가, 지난주로 묶은 쪽이 함께 쓰는 틀. 첫 화면은 동네를 고르면 여기서 data-lead 와 data-town-street 만 옮겨 간다 #}
 {% extends "base.html" %}
 {% block main %}
 <div class="wrap head">
 {% if kick %}<p class="kick">{{ kick }}</p>{% endif %}
 <h1>{{ h1 }}</h1>
-<p class="lead">{{ lead }}</p>
-{{ p.source(source.what, source.href) }}
+<p class="lead" data-lead>{{ lead }}</p>
 </div>
-{{ p.street(shops, week, "l") }}
+<div data-town-street>
+{{ p.street(shops, of, "l") }}
+<div class="wrap">{{ p.source(source.what, source.href, source.weeks) }}</div>
+</div>
 {% if table %}
 <section>
 <div class="wrap">
@@ -16,7 +18,7 @@
 <thead><tr><th>가게</th><th>영업 허가</th><th>추천한 AI</th></tr></thead>
 <tbody>
 {% for s in table %}
-<tr><td><a href="{{ link(s) }}">{{ s.name }}</a></td><td class="yr">{{ s.open[:4] }}</td><td><a href="{{ ask(s) }}">{{ who(callers(s), tail=false) }}</a></td></tr>
+<tr><td><a href="{{ link(s) }}">{{ s.name }}</a></td><td class="yr">{{ s.open[:4] }}</td><td><a href="{{ ask(s) }}">{{ bloom(callers(s)) }}{{ who(callers(s), tail=false) }}</a></td></tr>
 {% endfor %}
 </tbody>
 </table>
@@ -42,5 +44,13 @@
 </div>
 </section>
 {% endif %}
-{% if rows %}<div class="wrap" style="padding-top:40px">{{ p.by_year(rows) }}</div>{% endif %}
+{% if rows %}
+<section>
+<div class="wrap">
+<h2>{{ rows_title }}</h2>
+{{ p.by_decade(rows) }}
+<p class="note" style="margin-top:20px">이전하거나 주인이 바뀐 가게는 실제로 문 연 해와 다를 수 있어요.</p>
+</div>
+</section>
+{% endif %}
 {% endblock %}

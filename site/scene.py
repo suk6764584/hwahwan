@@ -86,15 +86,18 @@ def letters(side: str, words: str) -> str:
     fs = min(47, room / (units * 1.06))
     step = min(fs * 1.28, room / units)
     at = max(0, (room - units * step) * 0.32) + fs * 0.9
-    out = []
+    out, ones = [], []  # 한 글자짜리 칸은 <text> 하나에 자리만 늘어놓아 가볍게 한다
     for c in cs:
         if c.isspace():
             at += step * 0.45
             continue
-        out.append(
-            f'<text y="{at:.0f}" font-size="{fs * (1 if len(c) == 1 else .94 if len(c) == 2 else .7):.1f}">{escape(c)}</text>'
-        )
+        if len(c) == 1:
+            ones.append((c, at))
+        else:
+            out.append(f'<text y="{at:.0f}" font-size="{fs * (.94 if len(c) == 2 else .7):.1f}">{escape(c)}</text>')
         at += step
+    if ones:
+        out.append(f'<text x="{" ".join("0" for _ in ones)}" y="{" ".join(f"{y:.0f}" for _, y in ones)}" font-size="{fs:.1f}">{escape("".join(c for c, _ in ones))}</text>')
     return f'<g data-ribbon="{side}" transform="translate({x} {y})rotate({turn})">{"".join(out)}</g>'
 
 
@@ -150,19 +153,24 @@ def scene(
     """face 는 가게 앞 바탕(stores.json 의 이름), seed 는 꽃을 섞는 씨앗, gone 은 이제 부르지 않는 AI."""
     x, y, k = STORES[face].get("wreath", (258, 320, 0.7))
     return (
-        f'<svg class="scene" viewBox="0 {TOP} {W} {H - TOP}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="{escape(title or name + "에 온 축하 화환")}" data-store="{face}">'
+        f'<svg class="scene" viewBox="0 {TOP} {W} {H - TOP}" role="img" aria-label="{escape(title or name + "에 온 축하 화환")}" data-store="{face}">'
         f'<rect y="{TOP}" width="{W}" height="{H - TOP}" fill="#ece8e2"/><image data-front href="{root}static/img/{face}.webp" width="{W}" height="{H}"/>{sign(name, face)}'
-        f'<g data-wreath transform="translate({x} {y})scale({k})"><image href="{root}static/img/shade.webp" x="-28" y="-24" width="{W + 80}" height="{H + 80}"/><ellipse cx="432" cy="1114" rx="190" ry="13" fill="#17110c" opacity=".42" filter="url(#soft)"/><g data-flowers>{flowers(seed, ais, gone, root, uid)}</g>'
+        f'<g data-wreath transform="translate({x} {y})scale({k})"><use href="#under"/><g data-flowers>{flowers(seed, ais, gone, root, uid)}</g>'
         f'<g fill="#211018" text-anchor="middle" font-family="ribbon,serif" style="mix-blend-mode:multiply">{letters("from", left)}{letters("say", right)}</g></g></svg>'
     )
 
 
-DEFS = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="soft" x="-20%" y="-150%" width="140%" height="400%"><feGaussianBlur stdDeviation="9"/></filter></defs></svg>'
+def defs(root: str = "/") -> str:
+    """장면마다 되풀이되는 그림자. 쪽에 한 번만 두고 scene() 이 가져다 쓴다."""
+    return (
+        '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="soft" x="-20%" y="-150%" width="140%" height="400%"><feGaussianBlur stdDeviation="9"/></filter>'
+        f'<g id="under"><image href="{root}static/img/shade.webp" x="-28" y="-24" width="{W + 80}" height="{H + 80}"/><ellipse cx="432" cy="1114" rx="190" ry="13" fill="#17110c" opacity=".42" filter="url(#soft)"/></g></defs></svg>'
+    )
 
 
 def bare(seed, ais, left, right, *, gone=(), root="/", uid="p", title="축하 화환") -> str:
     """바탕 없이 화환만(종이로 뽑을 때)."""
     return (
-        f'<svg class="bare" viewBox="{BOX[0]} {BOX[1]} {BOX[2]} {BOX[3]}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="{escape(title)}"><g data-flowers>{flowers(seed, ais, gone, root, uid)}</g>'
+        f'<svg class="bare" viewBox="{BOX[0]} {BOX[1]} {BOX[2]} {BOX[3]}" role="img" aria-label="{escape(title)}"><g data-flowers>{flowers(seed, ais, gone, root, uid)}</g>'
         f'<g fill="#211018" text-anchor="middle" font-family="ribbon,serif">{letters("from", left)}{letters("say", right)}</g></svg>'
     )

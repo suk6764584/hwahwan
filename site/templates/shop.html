@@ -4,7 +4,7 @@
 {% block main %}
 <div class="wrap page" data-page>
 <div class="name">
-<div class="give">{% block give %}<p class="kick">{{ about(s) }}</p><h1>{{ s.name }}에 <span class="nb">화환 보내기</span></h1><p class="lead">{{ line }} {% if after(s) and not after(s)[-1][1] %}{{ day(after(s)[-1][0]) }}에는 빠져서 꽃이 시들었어요.{% else %}사장님은 아직 모르실 거예요.{% endif %}</p>{% endblock %}</div>
+<div class="give">{% block give %}<p class="kick">{{ about(s) }}</p><h1>{{ s.name }}에 <span class="nb">화환 보내기</span></h1><p class="lead"><a href="{{ ask(s) }}">{{ day(of) }} 답변</a>에서 {{ who(callers(s)) }} 처음 추천했어요. {% if after(s) and not after(s)[-1][1] %}{{ day(after(s)[-1][0]) }}에는 빠져서 꽃이 시들었어요.{% else %}사장님은 아직 모르실 거예요.{% endif %}</p>{% endblock %}</div>
 <div class="got"><p class="kick"><b data-from></b> 님이 보냈어요</p><h1>{{ s.name }} 사장님,<br>화환 왔습니다</h1><p class="lead">{{ hello }}</p></div>
 </div>
 <div class="desk">
@@ -34,7 +34,7 @@
 {{ p.soils(soils, town(s).name ~ " " ~ group) }}
 <section>
 <h2>{{ town(s).name }} 다른 가게</h2>
-<div class="acts"><a class="btn" href="{{ root }}{{ 'r/' ~ s.region ~ '/' if s.region in towns_open else 'r/' }}">{{ town(s).name }} 전체 보기</a></div>
+<div class="acts"><a class="btn" href="{{ root }}{{ 'r/' ~ s.region ~ '/' if s.region in towns_open else 'r/' }}">{{ town(s).name }} 전체 보기</a>{% if same_question is defined and same_question > 1 %}<a class="btn" href="{{ root }}q/{{ s.leaf }}--{{ s.region }}/">같은 질문에 처음 나온 {{ same_question }}곳</a>{% endif %}</div>
 </section>
 </div>
 </div>

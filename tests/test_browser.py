@@ -134,7 +134,7 @@ class Phone(unittest.TestCase):
 
     # ---- 화면 크기
     def test_nothing_spills_and_everything_is_big_enough_to_press(self):
-        for w, over, head, press, write in table(self.browser, self.base, ["", self.page_of("보기수제비"), self.page_of("보기면옥"), "mine/", "100/", "r/seoul-seodaemun/", "about/"]):
+        for w, over, head, press, write in table(self.browser, self.base, ["", self.page_of("보기수제비"), self.page_of("보기면옥"), "mine/", "100/", "r/seoul-seodaemun/", "last/", "sent/", "about/"]):
             self.assertLessEqual(over, 0, w)
             self.assertEqual(head, 1, w)  # 머리글이 두 줄로 꺾이지 않는다
             self.assertGreaterEqual(press, 44, w)
@@ -146,13 +146,73 @@ class Phone(unittest.TestCase):
         bottom = "() => { const r = document.querySelector('[data-send]').getBoundingClientRect(); return innerHeight - r.bottom }"
         self.assertTrue(0 <= t.evaluate(bottom) <= 24)
         t.locator("[data-say]").last.scroll_into_view_if_needed()
-        t.evaluate("scrollBy(0, 260)")
+        t.locator("#from").scroll_into_view_if_needed()
+        t.evaluate("scrollBy(0, 200)")
         view = t.evaluate("() => { const r = document.querySelector('.view').getBoundingClientRect(), a = document.querySelector('.view [data-ribbon=say]').getBoundingClientRect(); return [r.top, r.bottom, a.top, a.bottom] }")
         self.assertGreaterEqual(view[2], 0)  # 리본 첫 글자가 잘리지 않는다
         self.assertLess(view[1], 844 * 0.5)  # 고르는 단추가 놓일 자리가 절반 넘게 남는다
         t.click("[data-say='돈 세다 잠드소서']")
         self.assertEqual(t.eval_on_selector_all(".view [data-ribbon=say] text", "e => e.map(x => x.textContent).join('')"), "돈세다잠드소서")
         self.assertTrue(0 <= t.evaluate(bottom) <= 24)
+
+    def test_ribbon_words_stay_inside_their_card(self):
+        """가장 좁은 휴대폰에서도 가게 그림 위 리본 문구가 옆 가게로 넘어가지 않는다."""
+        c = phone(self.browser, 320, 640, fonts=True)
+        self.addCleanup(c.close)
+        t = c.new_page()
+        t.goto(self.base, wait_until="networkidle")
+        longest = max(("웨이팅 생기면 섭섭해요", "유명해져도 아는 척해요"), key=len)
+        t.eval_on_selector(".shop .say", "(e, w) => e.textContent = w", longest)
+        over = t.evaluate("() => { const s = document.querySelector('.shop .say').getBoundingClientRect(), c = document.querySelector('.shop').getBoundingClientRect(); return [s.left - c.left, c.right - s.right, document.querySelector('.shop .say').scrollWidth - document.querySelector('.shop .say').clientWidth] }")
+        self.assertGreaterEqual(min(over[:2]), 0, over)
+        self.assertLessEqual(over[2], 0, over)
+
+    def test_wreath_sits_on_the_phone_in_the_picture(self):
+        """계산대 그림 속 휴대폰의 빈 화면(309~555, 323~867 / 864×1152)에 화환 화면이 딱 맞게 얹힌다."""
+        for w in (320, 390, 820, 1440):
+            c = phone(self.browser, w, 900)
+            self.addCleanup(c.close)
+            t = c.new_page()
+            t.goto(self.base)
+            i, s = (t.locator(q).bounding_box() for q in (".counter figure > img", ".counter .screen"))
+            k = i["width"] / 864
+            for got, want in ((s["x"] - i["x"], 309), (s["y"] - i["y"], 323), (s["width"], 246), (s["height"], 544)):
+                self.assertAlmostEqual(got / k, want, delta=4, msg=w)
+
+    # ---- 첫 화면에서 동네 고르기
+    def test_picking_a_town_changes_the_shops(self):
+        """동네를 고르면 첫 화면의 가게가 바뀌고, 다시 열어도 그 동네다. 전국으로 돌아올 수도 있다."""
+        page = (self.out / "r" / "seoul-seodaemun" / "index.html").read_text(encoding="utf-8")
+        less = re.sub(r'<article class="shop">.*?</article>', "", page, count=2, flags=re.S)  # 보기 자료에는 동네가 하나뿐이라 그 동네 쪽의 가게를 둘 줄여 전국과 다르게 한다
+        t = self.open()
+        t.route("**/r/seoul-seodaemun/", lambda r: r.fulfill(body=less, content_type="text/html; charset=utf-8"))
+        names = lambda: t.eval_on_selector_all(".shop h3", "e => e.map(x => x.textContent)")
+        everywhere = names()
+        t.click("[data-where]")
+        t.click("[data-towns] [data-town='seoul-seodaemun']")
+        self.wait_text("[data-lead]", "신촌 가게 ")
+        self.assertTrue(t.locator("[data-towns]").is_hidden())
+        here = names()
+        self.assertEqual(len(here), len(everywhere) - 2)
+        self.assertEqual(t.inner_text("[data-count]"), f"1 / {len(here)}")
+        t.click("[data-next]")  # 옮겨 온 줄에서도 넘기기가 된다
+        t.wait_for_function("document.querySelector('.street').scrollLeft > 50")
+        t.reload()
+        self.wait_text("[data-lead]", "신촌 가게 ")
+        self.assertEqual(t.inner_text("[data-where]"), "신촌")
+        t.click("[data-where]")
+        t.click("[data-towns] .all")
+        self.assertEqual(names(), everywhere)
+
+    def test_picking_a_town_when_it_fails(self):
+        t = self.open()
+        t.route("**/r/seoul-seodaemun/", lambda r: r.abort())
+        t.click("[data-where]")
+        t.click("[data-towns] [data-town='seoul-seodaemun']")
+        self.wait_text("[data-town-state]", "신촌 가게를 못 불러왔어요")
+        t.unroute("**/r/seoul-seodaemun/")
+        t.click("[data-town-state] button")
+        self.wait_text("[data-lead]", "신촌 가게 ")
 
     # ---- 첫 화면에서 찾기
     def test_finding_a_shop_says_what_is_going_on(self):
@@ -225,21 +285,29 @@ class Phone(unittest.TestCase):
                     t.wait_for_selector("[data-broken]:not([hidden])", timeout=5000)
 
     def test_wreaths_i_sent_are_checked_every_week(self):
-        """보낸 화환은 첫 화면 맨 위에 모이고, 새 주가 되면 그대로인지 시들었는지 달라진다."""
+        """보낸 화환은 한데 모이고, 새 주가 되면 그대로인지 시들었는지 달라진다. 첫 화면 맨 위에도 소식이 뜬다."""
+        t = self.open()
+        self.assertTrue(t.locator("[data-strip]").is_hidden())
         self.send(self.page_of("보기수제비"))
         self.send(self.page_of("보기면옥"))
-        t = self.open()
+        self.open()
+        self.wait_text("[data-strip]", "꽃은 아직 그대로예요")
+        t = self.open("sent/")
         self.wait_text("[data-list]", "보기수제비")
         said = t.inner_text("[data-list]")
         self.assertIn("네이버 AI탭이 추천했어요.", said)
         self.assertIn("아직 추천에 없는 가게예요.", said)
         self.assertEqual(said.count("1월 4일 월요일에 다시 확인"), 2)
-        self.assertLess(t.locator("#sent").bounding_box()["y"], t.locator(".street").first.bounding_box()["y"])
+        links = t.eval_on_selector_all("[data-list] .do a", "e => e.map(a => [a.href, a.textContent])")
+        self.assertEqual((said.count("12월 27일 측정"), [x[1] for x in links]), (2, ["AI 답변"] * 2))  # 추천됐는지 말하는 줄마다 그 답변이 있는 GenRank.com 쪽으로 간다
+        self.assertTrue(all(x[0].startswith("https://www.genrank.com/ko-kr/q/places-dining") for x in links), links)
         table = json.loads((self.out / "n" / "now.json").read_text(encoding="utf-8"))
         table |= dict(week="2027-01-03", monday="1월 11일")
         table["now"] |= {self.page_of("보기수제비").strip("/"): 0, self.page_of("보기면옥").strip("/"): 0b1100}
         t.route("**/n/now.json", lambda r: r.fulfill(json=table))
-        t.reload()
+        self.open()
+        self.wait_text("[data-strip]", "보기수제비 꽃이 시들었어요")
+        self.open("sent/")
         self.wait_text("[data-list]", "꽃이 시들었어요")
         self.assertIn("드디어 챗GPT와 클로드가 추천했어요!", t.inner_text("[data-list]"))
         self.assertIn("naver-aitab-dry", t.inner_html("[data-list]"))
@@ -247,7 +315,7 @@ class Phone(unittest.TestCase):
         self.assertNotIn("보기면옥", t.inner_text("[data-list]"))
         t.route("**/n/now.json", lambda r: r.abort())
         t.reload()
-        self.wait_text("#sent [data-state]", "확인하지 못했어요")
+        self.wait_text("[data-sent] [data-state]", "확인하지 못했어요")
         self.assertIn("보기수제비", t.inner_text("[data-list]"))
 
     def test_shop_not_on_the_list(self):
@@ -267,6 +335,9 @@ class Phone(unittest.TestCase):
         t.click("[data-stand]")
         t.click("[data-up]")
         self.wait_text("[data-tell]", "화환 왔습니다")
+        t.click("[data-close]")
+        self.open(self.page_of("보기수제비") + "#stand")  # 첫 화면의 「세워 보기」로 들어오면 바로 열린다
+        t.wait_for_selector("[data-standbox][open]")
         t.click("[data-close]")
         t.fill("#from", "청와대 경호실장")
         t.click("[data-send]")

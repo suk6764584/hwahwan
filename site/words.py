@@ -58,6 +58,16 @@ def _closed(word: str) -> bool:
     return bool((ord(word[-1]) - 0xAC00) % 28)
 
 
+def is_(word: str) -> str:
+    """「장미예요」「수국이에요」."""
+    return word + ("이에요" if _closed(word) else "예요")
+
+
+def topic(word: str) -> str:
+    """「장미는」「수국은」."""
+    return word + ("은" if _closed(word) else "는")
+
+
 def asked(shop: dict, week: str, town: str, topics: list[str]) -> str:
     """무엇을 물었을 때 누가 추천했는지 한 문장. topics 는 AI 들이 답한 질문의 주제(맛집, 카페 …)."""
     ids = [a["id"] for a in shop["ais"]]

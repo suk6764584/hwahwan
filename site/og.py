@@ -29,6 +29,12 @@ h1.long{font-size:58px}
 p{color:#5c5852;margin-top:22px}
 .scene{height:630px;width:527px;display:block}
 """
+# CSS 를 고치면 모든 그림의 이름표가 바뀌어 수천 장을 다시 그린다. 한 장에만 쓰는 모양은 따로 둔다
+BED = """
+.bed{height:630px;padding:14px 11px;background:#263120;display:grid;grid-template-columns:repeat(22,23px);align-content:center}
+.bed i{width:23px;height:23px;border-radius:46%;background:center/cover}
+.bed .n{background:#5c6b4c;scale:.45}
+"""
 
 
 class QuietServer(http.server.ThreadingHTTPServer):
@@ -44,9 +50,17 @@ def _page(lines: list[str], note: list[str], picture: str) -> str:
     size = ' class="long"' if max(map(len, lines)) > 9 else ""
     title, small = "<br>".join(map(escape, lines)), "<br>".join(map(escape, note))
     return (
-        f'<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="{PRETENDARD}"><style>{CSS}</style>{sc.DEFS}'
+        f'<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="{PRETENDARD}"><style>{CSS}</style>{sc.defs()}'
         f'<div class="t"><h1{size}>{title}</h1><p>{small}</p></div>{picture}'
     )
+
+
+def _bed(groups: list[tuple[str, int, list[str]]]) -> str:
+    """백년가게 하나에 꽃 한 송이씩 심은 꽃밭. 첫 화면의 꽃밭과 같은 자료, 같은 차례다."""
+    ids = dict(zip("abcdef", sc.FLOWERS))
+    flower = lambda m: "wild" if m == "w" else ids[m[0]] + ("-dry" if m.endswith("x") else "")  # noqa: E731
+    dots = "".join('<i class="n"></i>' if m == "n" else f'<i style="background-image:url(/static/img/t-{flower(m)}.webp)"></i>' for _, _, marks in groups for m in marks)
+    return f'<style>{BED}</style><div class="bed">{dots}</div>'
 
 
 def _pages(site) -> list[tuple[str, str]]:
@@ -64,7 +78,7 @@ def _pages(site) -> list[tuple[str, str]]:
     pages.append(("home", _page(*home, local(site.picture(first, site.week, "o")))))
     if site.stars:
         says = [f"{site.hundred['all']}곳 중 {site.hundred['never']}곳은", "한 번도 안 나왔어요"]
-        pages.append(("100", _page(["우리 동네", "백년가게,", "AI 추천에", "있을까요?"], says, local(site.star_picture(site.stars[0][1], "o")))))
+        pages.append(("100", _page(["우리 동네", "백년가게,", "AI 추천에", "있을까요?"], says, _bed(site.flower_bed()))))
     kitchen = sc.scene("엄마네 부엌", sc.fronts("집", None)[0], "home", [], "큰아들", "엄마 밥이 1등", root="/", uid="o")
     mine = ["단골집에", "화환 보내기"], ["엄마네 부엌도 돼요"]
     return [*pages, ("mine", _page(*mine, kitchen))]
