@@ -23,6 +23,13 @@ class Readme(unittest.TestCase):
             self.assertEqual((path, shown), (target, line))
             self.assertIn(int(line), lines_of(path, name), f"{path} 의 {name}")
 
+    def test_styles_are_copied_as_they_are(self):
+        """설명서에 옮긴 모양 규칙은 style.css 에 있는 줄과 같아야 한다."""
+        real = re.sub(r"\s+", " ", (ROOT / "site/static/style.css").read_text(encoding="utf-8"))
+        shown = [d for block in re.findall(r"```css\n(.*?)```", README.read_text(encoding="utf-8"), re.S) for d in re.findall(r"[\w-]+: [^;{}]+;", re.sub(r"/\*.*?\*/", "", block))]
+        self.assertGreater(len(shown), 20)
+        self.assertEqual([d for d in shown if d not in real], [])
+
     def test_files_and_pictures_exist(self):
         for link in re.findall(r"\]\(((?!https?:|\.\./)[^)#]+)", README.read_text(encoding="utf-8")):
             self.assertTrue((ROOT / link).exists(), link)
