@@ -460,8 +460,8 @@ const who = (ids, ais) => {
   const n = ais.filter(([id]) => ids.includes(id)).map(([, name]) => name),
     open = (x) => !/^네이버/.test(x);
   if (n.length === ais.length) return `AI ${n.length}개가 모두`;
-  const last = n.at(-1),
-    prev = n.at(-2),
+  const last = n[n.length - 1],
+    prev = n[n.length - 2],
     text = n.length === 2 ? `${prev}${open(prev) ? "와" : "과"} ${last}` : n.join(", ");
   return text + (open(last) ? "가" : "이");
 };
@@ -863,6 +863,121 @@ $("[data-after-close]")?.addEventListener("click", () => (after.hidden = true));
 $("[data-thanks]")?.addEventListener("click", () =>
   giveAndTell("화환 잘 받았습니다", `${now.from} 님, 화환 잘 받았습니다! - ${now.name}`, link()),
 );
+
+/* 리본 문구가 적힌 화환을 사진 한 장으로. 화면의 SVG 에 쓰인 것(그림, 꽃 자리 오리기, 글씨, 그림자)만 캔버스에 옮겨 그린다. 서버로는 보내지 않는다 */
+const loaded = (src) =>
+  new Promise((ok, no) => {
+    const i = new Image();
+    i.onload = () => ok(i);
+    i.onerror = no;
+    i.src = src;
+  });
+async function paint(x, e, m, multiply = false) {
+  const num = (k) => +(e.getAttribute(k) || 0),
+    kind = e.tagName,
+    moves = e.transform?.baseVal;
+  for (let i = 0; i < (moves?.numberOfItems || 0); i++) m = m.multiply(moves.getItem(i).matrix);
+  multiply ||= e.style?.mixBlendMode === "multiply";
+  if (kind === "use") return paint(x, $(e.getAttribute("href")), m);
+  if (kind === "svg" || kind === "g") {
+    for (const inner of e.children) await paint(x, inner, m, multiply);
+    return;
+  }
+  const pic = kind === "image" && (await loaded(e.getAttribute("href")));
+  x.save();
+  x.setTransform(m);
+  if (multiply) x.globalCompositeOperation = "multiply";
+  if (pic) {
+    const cut = /#([^)"]+)/.exec(e.getAttribute("clip-path") || "");
+    if (cut) x.clip(new Path2D($("path", document.getElementById(cut[1])).getAttribute("d")));
+    x.drawImage(pic, num("x"), num("y"), num("width"), num("height"));
+  } else if (kind === "text") {
+    const s = getComputedStyle(e);
+    x.font = `${s.fontWeight} ${num("font-size")}px ${s.fontFamily}`;
+    x.fillStyle = s.fill;
+    x.globalAlpha = +s.opacity;
+    x.textAlign = "center";
+    if ("letterSpacing" in x && s.letterSpacing !== "normal") x.letterSpacing = s.letterSpacing;
+    x.fillText(e.textContent, num("x"), num("y"));
+  } else if (kind === "ellipse") {
+    const soft = x.createRadialGradient(0, 0, 0, 0, 0, 1); // 화환 다리 밑 그림자
+    soft.addColorStop(0.2, "rgba(23, 17, 12, 0.42)");
+    soft.addColorStop(1, "rgba(23, 17, 12, 0)");
+    x.translate(num("cx"), num("cy"));
+    x.scale(num("rx") * 1.12, num("ry") * 2.2);
+    x.fillStyle = soft;
+    x.fillRect(-1, -1, 2, 2);
+  }
+  x.restore();
+}
+async function photo() {
+  const W = 1080,
+    paper = tag("canvas", { width: W, height: 1440 }),
+    x = paper.getContext("2d"),
+    k = W / 864, // 그림은 864×1152 이고 맨 위 120은 쓰지 않는다(site/scene.py 의 TOP)
+    write = (words, y, size, face, ink) => {
+      x.fillStyle = ink;
+      do x.font = `${size}px ${face}`;
+      while (x.measureText(words).width > W - 80 && (size -= 2) > 12);
+      x.fillText(words, 40, y);
+    };
+  draw(); // 글자마다 자리가 하나씩인 꼴로 맞춘다
+  await Promise.all(["47px ribbon", "80px sign", "400 24px body", "700 80px body"].map((f) => document.fonts.load(f, now.name + now.say + now.from)));
+  x.fillStyle = "#fff";
+  x.fillRect(0, 0, W, 1440);
+  await paint(x, $(".view .scene"), new DOMMatrix([k, 0, 0, k, 0, -120 * k]));
+  x.fillStyle = "#fff";
+  x.fillRect(0, 1290, W, 150);
+  write(call(), 1350, 46, "ribbon, serif", "#161514");
+  if (data.note) write(`${data.note} 출처: GenRank.com`, 1388, 24, "body, Pretendard, sans-serif", "#66625c");
+  const home = (location.host + root).replace(/\/$/, "");
+  write(`${now.kind === "집" ? "" : "가게 "}그림은 AI로 만들었어요. ${home}`, data.note ? 1420 : 1392, 24, "body, Pretendard, sans-serif", "#66625c");
+  const file = await new Promise((ok) => paper.toBlob(ok, "image/jpeg", 0.9));
+  return new File([file], `${now.name}_화환.jpg`, { type: "image/jpeg" });
+}
+const canGiveFile = () => {
+  try {
+    return !!navigator.canShare?.({ files: [new File([""], "a.jpg", { type: "image/jpeg" })] });
+  } catch {
+    return false;
+  }
+};
+$$("[data-photo]").forEach((b) => {
+  if (canGiveFile()) b.textContent = "사진으로 보내기";
+  b.addEventListener("click", async () => {
+    if (blocked()) return;
+    b.disabled = true;
+    try {
+      const file = await photo(),
+        src = URL.createObjectURL(file);
+      let done = "사진을 저장했어요.";
+      if (canGiveFile()) {
+        await navigator.share({ files: [file] });
+        done = "보냈어요.";
+      } else if (matchMedia("(pointer: fine)").matches) tag("a", { href: src, download: file.name }).click();
+      else {
+        done = ""; // 카톡 안의 브라우저처럼 공유도 저장도 안 되는 곳
+        const shut = tag("button", { type: "button", className: "btn", textContent: "닫기", onclick: () => box.remove() }),
+          box = tag(
+            "dialog",
+            { className: "sheet" },
+            tag("div", { className: "bar-top" }, tag("h2", { textContent: "사진을 길게 눌러 저장하세요" }), shut),
+            tag("img", { src, alt: `${call()}. 리본 문구는 ${now.say}` }),
+          );
+        box.dataset.photoBox = "";
+        document.body.append(box);
+        box.showModal();
+      }
+      if (done) {
+        store(done);
+        if (after.hidden) toast(done);
+      }
+    } catch (e) {
+      if (e.name !== "AbortError") toast("사진을 만들지 못했어요. 잠시 뒤 다시 눌러 주세요.");
+    }
+    b.disabled = false;
+  });
+});
 $$("[data-print]").forEach((b) =>
   b.addEventListener("click", () => {
     if (blocked()) return;

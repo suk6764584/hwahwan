@@ -217,15 +217,18 @@ class Site:
         if not shop["month"]:
             title = f"{shop['name']}, AI 추천에 없는 백년가게"
             line = f"최근 4주 동안 AI한테 {town['name']} 맛집을 물어봤는데 답변 {looked}개에 한 번도 안 나왔어요."
+            note = "최근 4주 동안 AI 추천에 없던 백년가게예요."
         elif shop["now"]:
             title = f"{shop['name']}, AI {len(shop['now'])}개가 추천한 백년가게"
             line = f"{day(self.week)}에 {town['name']} 맛집을 물어봤더니 {who(shop['now'])} 추천했어요."
+            note = f"{day(self.week)} {who(shop['now'])} 추천한 백년가게예요."
         else:
             title = f"{shop['name']}, 이번 주 AI 추천에서 빠진 백년가게"
             line = f"{who(shop['month'])} 추천한 적 있는데 {day(self.week)}에는 빠졌어요."
+            note = f"{day(self.week)} AI 추천에서 빠진 백년가게예요."
         self.write(
             "hundred.html", f"b/{code}/", nav="100", back=(f"{self.root}100/", "백년가게"), title=title, where=f"{town['name']} {shop['kind']}", desc=f"{line} {town['full']}에 있는 백년가게예요.", og=code,
-            data=dict(page="shop", name=shop["name"], say=first, url=f"{self.base}b/{code}/", at=f"b/{code}", ask=f"{GEN}/q/{self.star_asks(shop)[0][0]}", had=shop["now"], week=self.week),
+            data=dict(page="shop", name=shop["name"], say=first, url=f"{self.base}b/{code}/", at=f"b/{code}", ask=f"{GEN}/q/{self.star_asks(shop)[0][0]}", had=shop["now"], week=self.week, note=note),
             s=shop, says=says, first=first, line=line, hello=line if shop["month"] else "AI 추천에는 아직 없지만 단골은 알고 있어요.", looked=looked, asks=self.star_asks(shop), face=self.face[code], group=group, soils=soil(self.now["reads"], shop["region"], group),
             wreath=Markup(sc.bare(code, shop["month"], "단골 일동", first, gone=[a for a in shop["month"] if a not in shop["now"]], root=self.root)),
             qr=self.qr(f"b/{code}/"), qr_got=self.qr(f"b/{code}/#f={quote('단골 일동')}"),
@@ -322,7 +325,7 @@ class Site:
         line = asked(shop, week, town["name"], list(dict.fromkeys(topics))) + " 전에는 안 나오던 가게예요."
         self.write(
             "shop.html", f"w/{code}/", back=self.back_to(shop), title=f"{shop['name']} 사장님, 화환 왔습니다", where=f"{town['name']} {shop['leaf_name']}", desc=f"{line} 단골이 보낸 축하 화환이에요.", og=code if week in self.fresh else "home",
-            data=dict(page="shop", name=shop["name"], say=first, url=f"{self.base}w/{code}/", at=f"w/{code}", ask=ask(shop), had=self.still(shop), week=self.week),
+            data=dict(page="shop", name=shop["name"], say=first, url=f"{self.base}w/{code}/", at=f"w/{code}", ask=ask(shop), had=self.still(shop), week=self.week, note=f"{day(week)} {who(callers(shop))} 처음 추천했어요."),
             s=shop, of=week, same_question=sum(x["region"] == shop["region"] and x["leaf"] == shop["leaf"] for x in self.shops), says=says, first=first, line=line, hello=line, face=self.face[code], group=LEAVES[shop["leaf"]][2], soils=soil(self.now["reads"], shop["region"], LEAVES[shop["leaf"]][2]),
             wreath=Markup(sc.bare(self.seed(shop), callers(shop), "단골 일동", first, gone=self.gone(shop), root=self.root)),
             qr=self.qr(f"w/{code}/"), qr_got=self.qr(f"w/{code}/#f={quote('단골 일동')}"),

@@ -132,7 +132,8 @@
 {% macro send_buttons() -%}
 <noscript><p class="note">리본 문구를 바꾸려면 자바스크립트를 켜 주세요.</p></noscript>
 <div class="acts bar"><button class="btn main" data-send>화환 보내기</button><button class="btn" data-stand>바로 보여주기</button></div>
-<p class="note under"><button type="button" class="link" data-print>A4로 인쇄하기</button> 적은 말은 서버로 보내지 않아요.</p>
+<div class="extra"><button type="button" class="btn" data-photo>사진으로 저장</button><button type="button" class="btn" data-print>A4로 인쇄하기</button></div>
+<p class="note under">적은 말은 서버로 보내지 않아요.</p>
 {%- endmacro %}
 
 {# 보낸 뒤에 뜨는 안내. 월요일에 다시 볼 수 있다는 것과 달력 알림 #}

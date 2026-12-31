@@ -332,6 +332,29 @@ class Phone(unittest.TestCase):
         self.wait_text(".name", "보기수제비 사장님")  # 답변을 보고 새로 고쳐도 받은 화환이 남는다
         self.assertEqual(path, link.split("#")[0].removeprefix(self.base))
 
+    def test_wreath_becomes_a_photo_with_my_words(self):
+        """리본 문구가 적힌 화환을 사진 한 장으로 만든다. 컴퓨터에서는 파일로 저장하고, 공유 창이 없는 휴대폰(카톡 안의 브라우저)에서는 길게 눌러 저장할 수 있게 띄운다."""
+        nothing = "Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true })"
+        c = self.browser.new_context(viewport=dict(width=1280, height=900), locale="ko-KR", accept_downloads=True)
+        self.addCleanup(c.close)
+        desk = c.new_page()
+        desk.goto(self.base + self.page_of("보기수제비"))
+        desk.evaluate(nothing)
+        desk.fill("#say", "국물이 끝내줘요")
+        with desk.expect_download() as got:
+            desk.click(".make [data-photo]")
+        self.assertEqual(got.value.suggested_filename, "보기수제비_화환.jpg")
+        self.assertGreater(len(Path(got.value.path()).read_bytes()), 90_000)  # 흰 종이가 아니다
+        self.assertIn("사진을 저장했어요", desk.inner_text("[data-after]"))
+        t = self.open(self.page_of("보기수제비") + "#r=%EA%B5%AD%EB%AC%BC&f=%EB%AF%BC%EC%A7%80")  # 사장님이 받은 화면
+        t.evaluate(nothing)
+        t.click(".more [data-photo]")
+        t.wait_for_function("document.querySelector('[data-photo-box] img')?.naturalWidth === 1080", timeout=8000)
+        self.assertEqual(t.evaluate("document.querySelector('[data-photo-box] img').naturalHeight"), 1440)
+        self.assertIn("길게 눌러", t.inner_text("[data-photo-box]"))
+        t.click("[data-photo-box] button")
+        self.assertTrue(t.locator("[data-photo-box]").is_hidden())
+
     def test_script_that_fails_is_fetched_again(self):
         """동작 파일을 못 받으면 한 번 더 받고, 그래도 안 되면 새로 고치라고 알린다. 안 그러면 받은 화환이 안 보인다."""
         link = self.page_of("보기수제비") + "#r=%EA%B5%AD%EB%AC%BC&f=%EB%AF%BC%EC%A7%80"

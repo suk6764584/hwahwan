@@ -1189,6 +1189,21 @@ table.list td {
 .under {
   margin-top: 8px;
 }
+/* 보내기 말고 할 수 있는 것: 사진, 인쇄 */
+.extra {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+.extra .btn {
+  flex: 1;
+  max-width: 220px;
+}
+[data-photo-box] img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
 .is-got .give-in {
   display: none !important;
 }
