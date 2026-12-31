@@ -271,7 +271,7 @@ class Site(unittest.TestCase):
         self.assertIn("w-naver-aitab-dry.webp", gone)
         self.assertIn("12월 27일에는 빠져서 꽃이 시들었어요", gone)
         first = re.search(r'<article class="shop">.*?</article>', self.pages["last/index.html"], re.S)[0]
-        self.assertIn("-dry.webp", first)      # 빠졌다는 말 바로 아래에는 시든 화환부터 세운다
+        self.assertIn("-dry-c.webp", first)      # 빠졌다는 말 바로 아래에는 시든 화환부터 세운다
         half = next(h for n, h in self.pages.items() if n.startswith("w/") and "지난냉면 사장님" in h)
         self.assertIn("w-naver-briefing-dry.webp", half)
         self.assertIn("w-google-overview.webp", half)

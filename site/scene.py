@@ -79,7 +79,7 @@ def _cells(words: str) -> list[str]:
 
 
 def letters(side: str, words: str) -> str:
-    """리본 한 줄의 글씨. 자리 셈은 js/5_ribbon.js 의 letter() 와 같다."""
+    """리본 한 줄의 글씨. 자리 셈은 static/app.js 의 letter() 와 같다."""
     x, y, turn, room = RIBBON[side]
     cs = _cells(words)
     units = sum(0.45 if c.isspace() else 1 for c in cs) or 1

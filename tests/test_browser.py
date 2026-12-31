@@ -125,6 +125,11 @@ class Phone(unittest.TestCase):
     def wait_text(self, where, words):
         self.tab.wait_for_function("([s, w]) => document.querySelector(s)?.innerText.includes(w)", arg=[where, words], timeout=5000)
 
+    def come_near(self, spot):
+        """그 자리가 화면 바로 아래(150px)에 오도록 내린다."""
+        self.tab.eval_on_selector(spot, "e => scrollTo({ top: scrollY + e.getBoundingClientRect().top - innerHeight - 150, behavior: 'instant' })")
+        self.tab.wait_for_timeout(300)
+
     def send(self, path):
         t = self.open(path)
         t.evaluate("Object.defineProperty(navigator, 'share', { value: undefined, configurable: true })")
@@ -168,16 +173,77 @@ class Phone(unittest.TestCase):
         self.assertLessEqual(over[2], 0, over)
 
     def test_wreath_sits_on_the_phone_in_the_picture(self):
-        """계산대 그림 속 휴대폰의 빈 화면(309~555, 323~867 / 864×1152)에 화환 화면이 딱 맞게 얹힌다."""
+        """계산대 사진 속 휴대폰의 빈 화면(293~571, 293~899 / 864×1152)에 화면이 딱 맞게 얹힌다."""
         for w in (320, 390, 820, 1440):
             c = phone(self.browser, w, 900)
             self.addCleanup(c.close)
             t = c.new_page()
             t.goto(self.base)
-            i, s = (t.locator(q).bounding_box() for q in (".counter figure > img", ".counter .screen"))
+            i, s = (t.locator(q).bounding_box() for q in (".counter figure > .s2", ".counter .screen"))
             k = i["width"] / 864
-            for got, want in ((s["x"] - i["x"], 309), (s["y"] - i["y"], 323), (s["width"], 246), (s["height"], 544)):
+            for got, want in ((s["x"] - i["x"], 293), (s["y"] - i["y"], 293), (s["width"], 278), (s["height"], 606)):
                 self.assertAlmostEqual(got / k, want, delta=4, msg=w)
+
+    def test_counter_picture_plays_once_then_stays(self):
+        """계산대 사진은 눈에 들어올 때 문구 적기, 세우기, 사장님 차례로 한 번 넘어가고 누른 장면에 머문다. 움직임을 끈 기기에서는 넘어가지 않는다."""
+        t = self.open()
+        at = lambda tab: tab.get_attribute("[data-story]", "data-at")
+        self.assertEqual(at(t), "2")
+        self.come_near(".counter figure")
+        self.assertEqual(at(t), "1")
+        t.locator(".counter figure").scroll_into_view_if_needed()
+        for n in ("2", "3"):
+            t.wait_for_selector(f"[data-story][data-at='{n}']", timeout=6000)
+        shown = "(n) => [...document.querySelectorAll('.counter figure > img')].filter(e => getComputedStyle(e).visibility === 'visible' && e.naturalWidth).some(e => e.classList.contains('s' + n))"
+        t.click("[data-step='1']")
+        t.wait_for_function(shown, arg="1")
+        self.assertIn("화환 보내기", t.inner_text(".counter .screen"))
+        t.wait_for_timeout(3600)  # 저절로 넘어가던 것은 누르면 그친다
+        self.assertEqual((at(t), t.get_attribute("[data-step='1']", "aria-pressed")), ("1", "true"))
+        c = self.browser.new_context(viewport=dict(width=390, height=844), reduced_motion="reduce")
+        self.addCleanup(c.close)
+        still = c.new_page()
+        still.goto(self.base)
+        still.locator(".counter figure").scroll_into_view_if_needed()
+        still.wait_for_timeout(2500)
+        self.assertEqual(at(still), "2")
+
+    def test_wreaths_wilt_as_they_come_into_view(self):
+        """화환 열 개는 눈에 들어올 때 차례로 시든다. 움직임을 끈 기기에서는 처음부터 시들어 있다."""
+        t = self.open()
+        left = "() => [...document.querySelectorAll('.ten .was')].map(e => +getComputedStyle(e).opacity)"
+        dry = t.locator(".ten img[src*='-dry']").count()
+        self.assertGreater(dry, 0)
+        self.assertEqual(t.evaluate(left), [])  # 멀리 있을 때는 시든 모습이라 쪽을 통째로 찍어도 뜻이 맞는다
+        self.come_near(".ten")
+        self.assertEqual(t.evaluate(left), [1] * dry)
+        t.locator(".ten").scroll_into_view_if_needed()
+        t.wait_for_function(f"({left})().every(x => x === 0)", timeout=8000)
+        c = self.browser.new_context(viewport=dict(width=390, height=844), reduced_motion="reduce")
+        self.addCleanup(c.close)
+        still = c.new_page()
+        still.goto(self.base)
+        self.assertEqual(still.evaluate(left), [])
+
+    def test_only_pictures_in_sight_are_fetched(self):
+        """첫 화면은 보이는 가게의 그림만 작은 판으로 받고, 옆으로 넘기거나 동네를 바꾸면 그때 받는다."""
+        t, got = self.tab, []
+        t.on("request", lambda r: got.append(r.url.rsplit("/", 1)[-1]) if re.search(r"/static/img/(s\d|w-)", r.url) else None)
+        t.goto(self.base, wait_until="networkidle")
+        cards = t.locator(".shop").count()
+        waiting = lambda: t.locator(".shop image[data-href]").count()
+        self.assertGreater(cards, 3)
+        self.assertGreater(waiting(), 0)
+        self.assertTrue(all(name.endswith("-c.webp") for name in got), got)
+        self.assertEqual(t.locator(".shop").first.locator("image[href]").count(), t.locator(".shop").first.locator("image").count())
+        t.eval_on_selector(".street", "e => { e.scrollLeft = e.scrollWidth }")
+        t.wait_for_function("!document.querySelector('.shop:last-child image[data-href]')")
+        t.wait_for_function("!document.querySelector('[data-href], [data-src]')", timeout=5000)  # 화면이 다 뜬 뒤에는 나머지도 받아 둔다
+        t.click("[data-where]")
+        t.click("[data-towns] [data-town='seoul-seodaemun']")
+        self.wait_text("[data-lead]", "신촌 가게 ")
+        t.wait_for_function("!document.querySelector('.shop image[data-href]') || document.querySelectorAll('.shop').length > 2")
+        self.assertEqual(t.locator(".shop").first.locator("image[data-href]").count(), 0)
 
     # ---- 첫 화면에서 동네 고르기
     def test_picking_a_town_changes_the_shops(self):

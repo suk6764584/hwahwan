@@ -6,7 +6,7 @@
 
 {# 옆으로 넘기는 가게들. 이름, 리본 문구, 그 이름이 나온 답변의 GenRank.com 쪽과 측정한 날을 그림보다 먼저 적는다.
    눈에 보이는 차례(그림이 위)는 style.css 의 order 가 정한다 #}
-{% macro street(shops, of, tag, eager=3, heading="가게") -%}
+{% macro street(shops, of, tag, heading="가게") -%}
 <h2 class="sr">{{ heading }}</h2>
 <div class="street">
 {% for s in shops %}
@@ -19,7 +19,7 @@
 {% endif %}</p>
 <a class="btn" href="{{ link(s) }}">화환 보내기</a>
 <p class="say">{{ says(s, of) }}</p>
-<a class="pic" href="{{ link(s) }}" tabindex="-1" aria-hidden="true">{{ picture(s, of, tag ~ loop.index0, lazy=loop.index0 >= eager) }}</a>
+<a class="pic" href="{{ link(s) }}" tabindex="-1" aria-hidden="true">{% set pic = small(picture(s, of, tag ~ loop.index0)) %}{{ pic if loop.first else later(pic) }}</a>
 </article>
 {% endfor %}
 </div>
@@ -46,7 +46,7 @@
 <p>{{ about(s) }}<br><a href="{{ gen }}/q/{{ star_asks(s)[0][0] }}">AI 답변 {{ star_looked(s) }}개</a>에 없음, {{ span(week) }}</p>
 <a class="btn" href="{{ star_link(s) }}">화환 보내기</a>
 <p class="say">{{ star_says(s)[1] }}</p>
-<a class="pic" href="{{ star_link(s) }}" tabindex="-1" aria-hidden="true">{{ star_picture(s, tag ~ loop.index0, lazy=loop.index0 >= 3) }}</a>
+<a class="pic" href="{{ star_link(s) }}" tabindex="-1" aria-hidden="true">{% set pic = small(star_picture(s, tag ~ loop.index0)) %}{{ pic if loop.first else later(pic) }}</a>
 </article>
 {% endfor %}
 </div>

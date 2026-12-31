@@ -38,6 +38,7 @@ KIND_NAME = {leaf: "카페와 빵집" if name == "카페" else name for leaf, (n
 MINE_KINDS = ("식당", "카페", "빵집", "미용실", "네일샵", "집")
 COUNT_WORDS = "한 두 세 네 다섯 여섯 일곱 여덟 아홉".split()
 
+
 def callers(shop: dict) -> list[str]:
     return [a["id"] for a in shop["ais"]]
 
@@ -55,6 +56,16 @@ def fold(line: str) -> str:
 def ask(shop: dict, answer: dict | None = None) -> str:
     """이 가게가 나온 답변이 기록된 GenRank.com 질문 쪽. AI 하나의 답변을 주면 그 AI 가 답한 질문으로."""
     return f"{GEN}/q/{quote((answer or shop)['leaf'])}--{shop['region']}"
+
+
+def small(svg: str) -> Markup:
+    """작게 놓는 가게 그림. 가게 앞과 화환을 작은 판(-c.webp)으로 바꾼다."""
+    return Markup(re.sub(r"(static/img/(?:s\d+|w-[a-z-]+))\.webp", r"\1-c.webp", svg))
+
+
+def later(svg: str) -> Markup:
+    """처음에 안 보이는 그림. 주소를 data-href 에 두었다가 눈앞에 올 때 받는다(templates/base.html 의 near)."""
+    return Markup(re.sub(r"(<image [^>]*?)href=", r"\1data-href=", svg))
 
 
 def by_age(shops: list[dict]) -> list[dict]:
@@ -149,7 +160,7 @@ class Site:
         env.globals.update(
             next_day=day(self.monday.isoformat()), root=self.root, base=self.base, gen=GEN, repo=REPO, stars_from=STARS, week=self.week, counted=counted_from(self.now["since"]), preview=self.now.get("preview", False), svg_defs=Markup(sc.defs(self.root)),
             ai=AI, flowers=sc.FLOWERS, day=day, when=when, span=span, years=years, who=who, callers=callers, ask=ask, about=self.about_line, about_link=self.about_link,
-            town=self.town, link=self.link, after=self.after, picture=self.picture, says=lambda shop, week: ribbon_says(shop, week)[1], star_says=star_says, bloom=lambda ids: Markup("".join(f'<i class="fl {m}"></i>' for a, m in zip(AI, "abcdef") if a in ids)), is_=is_, topic=topic, most=lambda marks: Counter(marks).most_common(1)[0][0], hundred=self.hundred, star_link=self.star_link, star_picture=self.star_picture, star_asks=self.star_asks, star_looked=self.star_looked,
+            town=self.town, link=self.link, after=self.after, picture=self.picture, small=small, later=later, says=lambda shop, week: ribbon_says(shop, week)[1], star_says=star_says, bloom=lambda ids: Markup("".join(f'<i class="fl {m}"></i>' for a, m in zip(AI, "abcdef") if a in ids)), is_=is_, topic=topic, most=lambda marks: Counter(marks).most_common(1)[0][0], hundred=self.hundred, star_link=self.star_link, star_picture=self.star_picture, star_asks=self.star_asks, star_looked=self.star_looked,
             towns_by_sido=self.towns_by_sido(only_with_shops=True), towns_open=set(self.count),
             kinds_now=[dict(key=k, name=n, count=c) for k, n in KIND_NAME.items() if (c := sum(s["leaf"] == k for s in self.shops))],
         )  # fmt: skip
@@ -183,14 +194,14 @@ class Site:
     def star_link(self, shop: dict) -> str:
         return f"{self.root}b/{self.star_code(shop)}/"
 
-    def star_picture(self, shop: dict, uid: str, lazy: bool = False) -> Markup:
+    def star_picture(self, shop: dict, uid: str) -> Markup:
         """백년가게 앞에 선 화환. 부른 AI 가 없으면 들꽃, 앞선 주에만 불렀으면 시든 꽃을 꽂는다."""
         code = self.star_code(shop)
         svg = sc.scene(
             shop["name"], self.face[code], code, shop["month"], "단골 일동", star_says(shop)[1], gone=[a for a in shop["month"] if a not in shop["now"]], root=self.root, uid=uid,
             title=f"백년가게 {shop['name']} 앞에 놓인 {'축하 화환' if shop['month'] else '들꽃 화환'}",
         )  # fmt: skip
-        return Markup(svg.replace("<image ", '<image loading="lazy" ') if lazy else svg)
+        return Markup(svg)
 
     def star_asks(self, shop: dict) -> list[tuple[str, str]]:
         """이 집을 찾아본 질문들. (주소, 질문)"""
@@ -253,13 +264,13 @@ class Site:
     def seed(self, shop: dict) -> str:
         return shop["region"] + shop["slug"]
 
-    def picture(self, shop: dict, week: str, uid: str, lazy: bool = False) -> Markup:
+    def picture(self, shop: dict, week: str, uid: str) -> Markup:
         """가게 앞에 화환이 선 그림."""
         svg = sc.scene(
             shop["name"], self.face[self.code(shop)], self.seed(shop), callers(shop), "단골 일동", ribbon_says(shop, week)[1],
             gone=self.gone(shop), root=self.root, uid=uid, title=f"{shop['name']} 앞에 놓인 축하 화환. {who(callers(shop), tail=False)} 추천",
         )  # fmt: skip
-        return Markup(svg.replace("<image ", '<image loading="lazy" ') if lazy else svg)
+        return Markup(svg)
 
     def towns_by_sido(self, only_with_shops: bool) -> list[tuple[str, list[dict]]]:
         groups: dict[str, list[dict]] = {}
@@ -320,7 +331,9 @@ class Site:
             self.cards.append((code, shop, week))
 
     def home_page(self) -> None:
-        first, past, stars = self.lead[0], self.last_week(), self.hundred
+        past, stars = self.last_week(), self.hundred
+        host = next((s for s in by_age(self.shops) if s["kind"] == "빵집"), self.lead[0])  # 계산대 사진이 빵집이라 그 주에 처음 나온 빵집을 얹는다
+        says = ribbon_says(host, self.week)[1]
         found = f" 열 곳 중 {past['word']} 곳은 한 주 만에 빠져요." if past else ""
         found += f" 백년가게 {stars['all']}곳 중 {stars['never']}곳은 4주 동안 한 번도 안 나왔어요." if stars["all"] else ""
         self.write(
@@ -328,8 +341,10 @@ class Site:
             desc=f"챗GPT, 네이버 AI가 이번 주에 처음 추천한 동네 가게 {len(self.shops):,}곳에 화환을 보내 보세요.{found}",
             shops=self.shops, lead=self.lead, old=self.aged, monday=self.monday, got=self.now.get("questions", 0), asked_all=self.now.get("asked", 0), past=past,
             life=self.bloom_life(), bed=self.flower_bed(),
-            on_counter=Markup(sc.bare(self.seed(first), callers(first), "단골 일동", ribbon_says(first, self.week)[1], gone=self.gone(first), root=self.root, uid="k")),
-            kitchen=Markup(sc.scene("엄마네 부엌", sc.fronts("집", None)[0], "home", [], "큰아들", "엄마 밥이 1등", root=self.root, uid="m", title="아파트 현관 앞에 놓인 들꽃 화환")),
+            host=host, host_says=says, host_scene=later(small(self.picture(host, self.week, "j"))),
+            host_wreath=later(small(sc.bare(self.seed(host), callers(host), "단골 일동", says, gone=self.gone(host), root=self.root, uid="k"))),
+            kitchen=later(sc.scene("엄마네 부엌", sc.fronts("집", None)[0], "home", [], "큰아들", "엄마 밥이 1등", root=self.root, uid="m", title="아파트 현관 앞에 놓인 들꽃 화환")),
+            sharp=re.findall(r'href="(.*?-c\.webp)"', small(self.picture(self.lead[0], self.week, "h0")))[:2],
         )  # fmt: skip
 
     def last_week(self) -> dict | None:

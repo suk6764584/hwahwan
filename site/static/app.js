@@ -102,6 +102,7 @@ function townPicker(sheet) {
     part.classList.remove("wait");
     tell("");
     $$(".turn", part).forEach(slides);
+    $$(".shop", part).forEach((s) => near.observe(s)); // 그림은 눈앞에 올 때 받는다(site/templates/base.html)
   };
   const go = async (town) => {
     const mark = ++turn;
@@ -288,6 +289,66 @@ function slides(bar) {
   show();
 }
 
+/* 저절로 움직이는 것은 처음 눈에 들어올 때 한 번뿐이다. 눈앞에 오기 직전에 ready 를, 거의 다 보이면 go 를 부른다. 움직임을 끈 기기에서는 처음 모습 그대로 둔다 */
+function once(spot, ready, go) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const watch = (options, then) => {
+    const eye = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      eye.disconnect();
+      then();
+    }, options);
+    eye.observe(spot);
+  };
+  watch({ rootMargin: "0px 0px 300px" }, () => {
+    if (spot.getBoundingClientRect().top < innerHeight) return; // 이미 보이고 있으면 바꾸지 않는다
+    ready();
+    watch({ threshold: 0.7 }, go);
+  });
+}
+
+/* 계산대 사진. 휴대폰은 한자리에 있고 문구를 고르는 손님, 계산대, 사장님으로 둘레만 바뀐다. 한 번 저절로 넘어간 뒤에는 누른 장면에 머문다 */
+function story(box) {
+  let timer = 0;
+  const steps = $$("[data-step]", box);
+  const show = (at) => {
+    box.dataset.at = at;
+    if (at != 2) box.dataset.page = at;
+    for (const b of steps) b.setAttribute("aria-pressed", b.dataset.step == at);
+  };
+  const play = ([at, sec], ...rest) => {
+    show(at);
+    if (rest.length) timer = setTimeout(() => play(...rest), sec * 1000);
+  };
+  for (const b of steps)
+    b.addEventListener("click", () => {
+      clearTimeout(timer);
+      show(b.dataset.step);
+    });
+  show(2);
+  once(
+    $("figure", box),
+    () => show(1),
+    () => play([1, 1.8], [2, 3.4], [3, 3], [2]),
+  );
+}
+
+/* 화환 열 개. 이번 주에 빠진 몫만큼 차례로 시든다 */
+function wilt(row) {
+  once(
+    row,
+    () => {
+      $$('img[src*="-dry"]', row).forEach((img, i) => {
+        const was = tag("img", { src: img.getAttribute("src").replace("-dry", ""), alt: "", className: "was" });
+        was.style.setProperty("--i", i);
+        img.after(was);
+      });
+      row.classList.add("fresh");
+    },
+    () => row.classList.remove("fresh"),
+  );
+}
+
 /* 전국 백년가게에서 이름으로 찾기 */
 function starFinder(form) {
   const folds = $$(".folds details").map((d) => [d, $$("li", d).map((li) => [li, norm($("strong", li).textContent)])]);
@@ -456,6 +517,8 @@ const giveAndTell = async (...what) => {
 lost.forEach(again);
 addEventListener("error", (e) => again(e.target), true);
 $$(".turn").forEach(slides);
+$$("[data-story]").forEach(story);
+$$(".ten").forEach(wilt);
 $$("[data-go]").forEach(finder);
 $$("[data-towns]").forEach(townPicker);
 $$("[data-find]").forEach(starFinder);

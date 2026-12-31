@@ -17,6 +17,19 @@
   src: url(fonts/ribbon.woff2) format("woff2");
   font-display: swap;
 }
+/* 본문. Pretendard 에서 자주 쓰는 글자만 모은 것이고, 없는 글자는 화면이 뜬 뒤 fonts/pretendard.css 로 받는다(templates/base.html) */
+@font-face {
+  font-family: body;
+  font-weight: 400;
+  src: url(fonts/body-400.woff2) format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: body;
+  font-weight: 700;
+  src: url(fonts/body-700.woff2) format("woff2");
+  font-display: swap;
+}
 :root {
   --ink: #161514;
   --sub: #66625c;
@@ -48,7 +61,7 @@ body {
   background: #fff;
   color: var(--ink);
   font:
-    400 var(--t3)/1.7 Pretendard,
+    400 var(--t3)/1.7 body, Pretendard,
     "Apple SD Gothic Neo",
     "Noto Sans KR",
     "Malgun Gothic",
@@ -150,7 +163,7 @@ section {
   background: #fff;
   color: var(--ink);
   font:
-    600 16px/1.2 Pretendard,
+    600 16px/1.2 body, Pretendard,
     sans-serif;
   letter-spacing: -0.01em;
   padding: 0 20px;
@@ -180,7 +193,7 @@ section {
   min-height: var(--press);
   color: var(--ink);
   font:
-    600 15px/1.4 Pretendard,
+    600 15px/1.4 body, Pretendard,
     sans-serif;
   text-decoration: underline;
   text-underline-offset: 0.22em;
@@ -584,7 +597,7 @@ small {
 /* 계산대에 세운 휴대폰. 그림 속 휴대폰의 빈 화면에 이번 주 첫 가게의 화환을 얹는다 */
 .counter figure {
   position: relative;
-  margin: 0 calc(var(--side) * -1) 24px;
+  margin: 0 calc(var(--side) * -1) 8px;
   container-type: inline-size;
 }
 .counter figure > img {
@@ -592,31 +605,145 @@ small {
   width: 100%;
   height: auto;
 }
-.screen {
+.counter figure > img + img {
   position: absolute;
-  left: 35.76%;
-  top: 28.04%;
-  width: 28.48%;
-  height: 47.22%;
-  border-radius: 2.7cqw;
+  inset: 0;
+}
+/* 사진 세 장(hold, stand, take)에서 휴대폰 화면은 모두 같은 자리다: 864×1152 에서 왼쪽 293, 위 293, 너비 278, 높이 606 */
+.screen {
+  --cut: 0;
+  position: absolute;
+  left: calc(293 / 864 * 100%);
+  top: calc((293 - var(--cut)) / (1152 - var(--cut)) * 100%);
+  width: calc(278 / 864 * 100%);
+  height: calc(606 / (1152 - var(--cut)) * 100%);
+  border-radius: 3cqw;
   overflow: hidden;
+  container-type: inline-size;
+}
+/* 휴대폰 속 화면. 글자는 휴대폰 너비(100cqw)를 390px 로 보고 실제 쪽과 같은 비율로 */
+.screen > div {
+  position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
+  background: #fff;
+  letter-spacing: -0.03em;
+}
+.screen > .s2 {
   background: linear-gradient(#eeebe6 0 63%, #d8d3cb 63% 80%, #fff 80%);
 }
 .screen svg {
   display: block;
-  height: 77%;
   width: 100%;
+}
+.screen .bare {
+  height: 77%;
   margin-top: 3%;
 }
-.screen b {
-  margin: auto 0;
-  padding: 0 1.6cqw;
+.screen strong {
+  padding: 0 5cqw;
   font:
-    400 2.65cqw/1.35 ribbon,
+    400 8.6cqw/1.32 ribbon,
     serif;
-  letter-spacing: -0.03em;
+}
+.screen .s2 strong {
+  margin: auto 0;
+}
+.screen small {
+  padding: 9cqw 5cqw 1.5cqw;
+  font-size: 4.2cqw;
+  color: var(--sub);
+}
+.screen .scene {
+  margin: 4cqw 0 auto;
+}
+.screen em {
+  align-self: center;
+  margin: -9cqw 0 auto;
+  padding: 2cqw 8cqw;
+  font:
+    400 6cqw/1.4 ribbon,
+    serif;
+  color: var(--wine);
+  background: var(--ribbon);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 3cqw) 50%, 100% 100%, 0 100%, 3cqw 50%);
+}
+.screen p {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 2cqw;
+  padding: 3cqw 5cqw 5cqw;
+  border-top: 1px solid var(--line);
+}
+.screen i {
+  padding: 2.6cqw 0;
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  font-size: 4.3cqw;
+  letter-spacing: 0;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: center;
+}
+.screen i:first-child {
+  background: var(--ink);
+  color: #fff;
+}
+/* 지금 장면(data-at)만 보인다. 스크립트가 없으면 계산대에 세운 장면 */
+.counter .s1,
+.counter .s2,
+.counter .s3 {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.5s,
+    visibility 0.5s;
+}
+.counter[data-at="1"] .s1,
+.counter[data-at="2"] .s2,
+.counter[data-at="3"] .s3 {
+  opacity: 1;
+  visibility: visible;
+}
+/* 고르는 화면과 받은 화면은 가게 그림을 같이 쓰고 위아래 글과 단추만 다르다(data-page) */
+.counter .screen > div > .s1,
+.counter .screen > div > .s3 {
+  display: none;
+  opacity: 1;
+  visibility: inherit;
+}
+.counter[data-page="1"] .screen > div > .s1,
+.counter[data-page="3"] .screen > div > .s3 {
+  display: block;
+}
+.counter[data-page="1"] .screen > div > p.s1,
+.counter[data-page="3"] .screen > div > p.s3 {
+  display: grid;
+}
+.steps {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 28px;
+}
+.steps button {
+  min-height: var(--press);
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  font-size: var(--t4);
+  letter-spacing: inherit;
+  color: var(--sub);
+}
+.counter[data-at="1"] [data-step="1"],
+.counter[data-at="2"] [data-step="2"],
+.counter[data-at="3"] [data-step="3"] {
+  border-color: var(--ink);
+  color: var(--ink);
+  font-weight: 700;
 }
 
 /* 열 곳 중 몇 곳. 막대 대신 화환 열 개를 줄지어 세운다 */
@@ -625,14 +752,28 @@ small {
   align-items: flex-end;
   margin-top: 24px;
 }
-.ten img {
-  display: block;
+.ten span {
+  position: relative;
   width: 14.5%;
-  height: auto;
   margin-left: -5%;
 }
-.ten img:first-child {
+.ten span:first-child {
   margin-left: 0;
+}
+.ten img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.ten .was {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.2s calc(var(--i) * 0.18s) ease-in-out;
+}
+.ten.fresh .was {
+  opacity: 1;
+  transition: none;
 }
 .split {
   display: grid;
@@ -1096,7 +1237,7 @@ label.t {
   background: #fff;
   color: var(--ink);
   font:
-    500 16px/1.2 Pretendard,
+    500 16px/1.2 body, Pretendard,
     sans-serif;
   padding: 0 14px;
   min-height: 48px;
@@ -1115,7 +1256,7 @@ input[type="text"],
 select {
   width: 100%;
   font:
-    500 17px/1.3 Pretendard,
+    500 17px/1.3 body, Pretendard,
     sans-serif;
   letter-spacing: -0.01em;
   padding: 0 14px;
@@ -1156,7 +1297,7 @@ input::placeholder {
 .tape input::placeholder {
   color: #7a4f5e;
   font:
-    400 17px/1.2 Pretendard,
+    400 17px/1.2 body, Pretendard,
     sans-serif;
   letter-spacing: -0.01em;
 }
@@ -1574,14 +1715,13 @@ footer a {
   .counter figure > img {
     margin-top: -8.33%;
   }
-  .counter .screen {
-    top: calc((28.04% * 1.0667) - 6.67%);
-    height: calc(47.22% * 1.0667);
+  .screen {
+    --cut: 72;
   }
   .ten {
     margin-top: 40px;
   }
-  .ten img {
+  .ten span {
     width: 11.2%;
     margin-left: -1.33%;
   }
@@ -1789,4 +1929,8 @@ footer a {
     width: 27mm;
     height: 27mm;
   }
+}
+/* 간판 가운데 본문 글꼴로 쓴 것(site/stores.json) */
+[data-sign][font-family^="Pretendard"] {
+  font-family: body, Pretendard, sans-serif;
 }

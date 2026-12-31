@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block preload %}{% for pic in sharp %}<link rel="preload" as="image" href="{{ pic }}" type="image/webp" fetchpriority="high">{% endfor %}{% endblock %}
 {% block main %}
 <a class="strip" href="{{ root }}sent/" hidden data-strip></a>
 <div class="wrap open">
@@ -28,15 +29,25 @@
 </nav>
 
 <section>
-<div class="wrap counter">
+<div class="wrap counter" data-at="2" data-page="1" data-story>
+<div data-near>
 <figure>
-<img src="{{ root }}static/img/counter.webp" alt="식당 계산대에 세워 둔 휴대폰을 사장님이 들여다보는 모습" width="864" height="1152" loading="lazy" decoding="async">
-<div class="screen" aria-hidden="true">{{ on_counter }}<b>{{ lead[0].name }} 사장님,<br>화환 왔습니다</b></div>
+<img class="s2" src="{{ root }}static/img/stand.webp" alt="동네 빵집 계산대에 휴대폰을 세워 둔 모습" width="864" height="1152" loading="lazy" decoding="async">
+<img class="s1" data-src="{{ root }}static/img/hold.webp" alt="계산하던 손님이 휴대폰으로 리본 문구를 고르는 모습" width="864" height="1152" decoding="async">
+<img class="s3" data-src="{{ root }}static/img/take.webp" alt="사장님이 받은 화환을 두 손으로 들고 보는 모습" width="864" height="1152" decoding="async">
+<div class="screen" aria-hidden="true">
+<div class="s1 s3"><small class="s1">{{ about(host) }}</small><small class="s3"><b>단골 일동</b> 님이 보냈어요</small><strong class="s1">{{ host.name }}에<br>화환 보내기</strong><strong class="s3">{{ host.name }} 사장님,<br>화환 왔습니다</strong>
+{{ host_scene }}
+<em class="s1">{{ host_says }}</em><p class="s1"><i>화환 보내기</i><i>바로 보여주기</i></p><p class="s3"><i>AI 답변 보기</i><i>감사 인사 보내기</i></p></div>
+<div class="s2">{{ host_wreath }}<strong>{{ host.name }} 사장님,<br>화환 왔습니다</strong></div>
+</div>
 </figure>
+<div class="steps" role="group" aria-label="쓰는 순서"><button type="button" data-step="1">문구를 적고</button> <button type="button" data-step="2">세워 두면</button> <button type="button" data-step="3">사장님이 봐요</button></div>
+</div>
 <div>
 <h2>계산할 때<br> 휴대폰을 세워 보세요</h2>
-<p class="lead">화환이 나타나고 「화환 왔습니다. {{ lead[0].name }} 사장님 계세요?」 하고 소리가 나요. 앱을 깔거나 로그인할 필요는 없어요.</p>
-<div class="acts"><a class="btn main" href="{{ link(lead[0]) }}#stand">세워 보기</a></div>
+<p class="lead">화환이 나타나고 「화환 왔습니다. {{ host.name }} 사장님 계세요?」 하고 소리가 나요. 앱을 깔거나 로그인할 필요는 없어요.</p>
+<div class="acts"><a class="btn main" href="{{ link(host) }}#stand">세워 보기</a></div>
 </div>
 </div>
 </section>
@@ -47,7 +58,7 @@
 <h2>처음 나온 가게 열 곳 중<br> {{ past.word }} 곳은 한 주 만에 빠져요</h2>
 <p class="lead">{{ day(past.week) }}에 처음 나온 {{ "{:,}".format(past.all) }}곳 중 {{ "{:,}".format(past.all - past.again) }}곳이 {{ day(week) }} 답변에는 없었어요. 축하는 이번 주에 보내세요.</p>
 <div class="ten" role="img" aria-label="화환 열 개 중 {{ past.word }} 개가 시들었어요">
-{% for name in past.ten %}<img src="{{ root }}static/img/m-{{ name }}.webp" alt="" width="150" height="280" loading="lazy" decoding="async">{% endfor %}
+{% for name in past.ten %}<span><img src="{{ root }}static/img/m-{{ name }}.webp" alt="" width="150" height="280" loading="lazy" decoding="async"></span>{% endfor %}
 </div>
 <dl class="split" style="--keep:{{ 10 - past.of_ten }}">
 <div><dt>이번 주에도 나옴</dt><dd>{{ "{:,}".format(past.again) }}곳</dd></div><div><dt>빠짐</dt><dd>{{ "{:,}".format(past.all - past.again) }}곳</dd></div>
@@ -97,7 +108,7 @@
 
 <section>
 <div class="wrap kitchen">
-<a class="pic" href="{{ root }}mine/" aria-label="직접 만들기">{{ kitchen }}</a>
+<a class="pic" href="{{ root }}mine/" tabindex="-1" aria-hidden="true" data-near>{{ kitchen }}</a>
 <div>
 <h2>엄마네 부엌에도 보내세요</h2>
 <p class="lead">목록에 없는 단골집이나 우리 집은 이름을 적으면 간판에 들어가요.</p>
