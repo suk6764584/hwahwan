@@ -161,6 +161,39 @@ class Site(unittest.TestCase):
         self.assertEqual((data["say"], data["listed"]), ("AI야 여기도 있다", "유명해져도 아는 척해요"))
         self.assertIn("data.listed", (self.out / "static" / "app.js").read_text(encoding="utf-8"))
 
+    def test_sent_wreaths_can_be_checked_every_monday(self):
+        """보낸 화환이 시들었는지 첫 화면에서 다시 본다. 쪽이 있는 모든 가게의 이번 주 상태표와 월요일 달력 알림을 함께 낸다."""
+        now = json.loads((self.out / "n" / "now.json").read_text(encoding="utf-8"))
+        pages = {n.removesuffix("/index.html") for n in self.pages if n[:2] in ("w/", "b/")}
+        self.assertEqual(set(now["now"]), pages)
+        ids = [i for i, _ in now["ais"]]
+        path = lambda name: next(n for n, h in self.pages.items() if n[:2] in ("w/", "b/") and f"<h1>{name}" in h).removesuffix("/index.html")
+        called = lambda name: [a for i, a in enumerate(ids) if now["now"][path(name)] >> i & 1]
+        self.assertEqual(called("보기수제비"), ["naver-aitab"])
+        self.assertEqual(called("지난국밥"), [])  # 지난주에 나왔다가 이번 주에 빠진 집
+        self.assertEqual((called("보기설렁탕"), called("보기면옥")), (["naver-aitab"], []))
+        self.assertEqual((now["week"], now["monday"]), ("2026-12-27", "1월 4일"))
+        home = self.pages["index.html"]
+        self.assertRegex(home, r'id="sent"[^>]*data-sent')
+        self.assertIn("월요일마다", re.search(r'id="sent".*?</section>', home, re.S)[0])
+        event = (self.out / "monday.ics").read_bytes().decode("utf-8")
+        for want in ("DTSTART:20270104T000000Z\r\n", "RRULE:FREQ=WEEKLY;COUNT=4\r\n", "https://example.org/hwahwan/#sent"):
+            self.assertIn(want, event.replace("\r\n ", ""))
+        self.assertLessEqual(max(len(line.encode()) for line in event.split("\r\n")), 75)
+
+    def test_says_when_only_part_of_the_answers_came(self):
+        """하루 API 몫이 모자라 일부만 받은 주에는 몇 개까지 받았는지 첫 화면에 적는다."""
+        sys.path[:0] = [str(ROOT / "site"), str(ROOT / "pipeline")]
+        import build
+
+        week = json.loads((ROOT / "tests" / "sample" / "week.json").read_text(encoding="utf-8"))
+        for got, want in ((week["asked"], False), (week["asked"] - 2, True)):
+            with tempfile.TemporaryDirectory() as d:
+                site = build.Site([{**week, "questions": got}], Path(d), "https://example.org/hwahwan/")
+                site.home_page()
+                home = (Path(d) / "index.html").read_text(encoding="utf-8")
+            self.assertEqual(f"질문 {week['asked']}개 중 {got}개까지 받았어요" in home, want)
+
     def test_first_means_since_when(self):
         """「처음」이 언제부터 셈한 처음인지 첫 화면과 설명 쪽에 적는다."""
         for n in ("index.html", "about/index.html"):
@@ -245,7 +278,7 @@ class Site(unittest.TestCase):
     def test_same_letters_in_python_and_browser(self):
         """리본 글씨 자리는 파이썬(첫 HTML)과 브라우저(고쳐 쓸 때)가 같은 식으로 셈해야 글씨가 튀지 않는다."""
         squeeze = lambda p: re.sub(r"\s+|\b0(?=\.)", "", (ROOT / p).read_text(encoding="utf-8"))
-        js, py = squeeze("site/static/app.js"), squeeze("site/scene.py")
+        js, py = squeeze("site/js/5_ribbon.js").replace("ROOM", "room"), squeeze("site/scene.py")
         for rule in ("47,room/(units*1.06)", "fs*1.28,room/units", "(room-units*step)*.32"):
             self.assertIn(rule, js)
             self.assertIn(rule, py)

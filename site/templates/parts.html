@@ -98,15 +98,25 @@
 <fieldset><legend>리본 문구</legend><div class="picks">
 {% for t in says %}<button type="button" data-say="{{ t }}" aria-pressed="{{ 'true' if t == first else 'false' }}">{{ t }}</button>
 {% endfor %}</div></fieldset>
-<fieldset><label class="t" for="say">직접 입력</label><input id="say" type="text" maxlength="14" autocomplete="off" spellcheck="false" placeholder="14자까지"></fieldset>
-<fieldset><label class="t" for="from">보내는 분</label><input id="from" type="text" maxlength="12" autocomplete="off" spellcheck="false" placeholder="3년 단골 민지"></fieldset>
+<fieldset><label class="t" for="say">직접 입력</label><span class="tape"><input id="say" type="text" maxlength="14" autocomplete="off" spellcheck="false" enterkeyhint="done" placeholder="14자까지"></span></fieldset>
+<fieldset><label class="t" for="from">보내는 분</label><span class="tape"><input id="from" type="text" maxlength="12" autocomplete="off" spellcheck="false" enterkeyhint="done" placeholder="3년 단골 민지"></span></fieldset>
 <p class="warn" role="status" data-warn></p>
 {%- endmacro %}
 
 {% macro send_buttons() -%}
 <noscript><p class="note">리본 문구를 바꾸려면 자바스크립트를 켜 주세요.</p></noscript>
-<div class="acts"><button class="btn main" data-send>화환 보내기</button><button class="btn" data-stand>바로 보여주기</button><button class="btn" data-print>인쇄하기</button></div>
-<p class="note" style="margin-top:12px">입력한 내용은 저장하지 않아요.</p>
+<div class="acts bar"><button class="btn main" data-send>화환 보내기</button><button class="btn" data-stand>바로 보여주기</button></div>
+<p class="note under"><button type="button" class="link" data-print>A4로 인쇄하기</button> 적은 말은 서버로 보내지 않아요.</p>
+{%- endmacro %}
+
+{# 보낸 뒤에 뜨는 안내. 월요일에 다시 볼 수 있다는 것과 달력 알림 #}
+{% macro after_sent() -%}
+<div class="after" role="status" hidden data-after>
+<b data-after-done></b>
+<div data-after-next><p><span data-after-name></span> 화환은 첫 화면에 담아 뒀어요. {{ next_day }} 월요일에 새 추천이 나오면 꽃이 그대로인지 시들었는지 볼 수 있어요.</p>
+<a class="btn" href="{{ root }}monday.ics">월요일 아침 알림 받기</a></div>
+<a class="link" href="{{ root }}#sent">보낸 화환 보기</a> <button type="button" class="link" data-after-close>닫기</button>
+</div>
 {%- endmacro %}
 
 {# 계산대에 세우기: 휴대폰을 똑바로 세우면 화환이 나타나고 소리가 난다 #}

@@ -6,15 +6,25 @@
 <form class="go" action="{{ root }}mine/" data-go>
 <input name="n" type="text" maxlength="14" autocomplete="off" spellcheck="false" enterkeyhint="go" placeholder="가게 이름" aria-label="가게 이름">
 <button class="btn main">화환 보내기</button>
-<ul class="hits" hidden data-hits></ul>
+<div class="hits" hidden data-panel><ul data-hits></ul><p class="note state" role="status" data-state></p></div>
 </form>
 </div>
 {{ p.street(lead, week, "h", main=true, heading="이번 주 처음 나온 가게") }}
 <div class="wrap">
 {{ p.source() }}
-<p class="note" data-due="{{ monday }}" data-week="{{ day(week) }}">{{ monday.month }}월 {{ monday.day }}일 월요일에 업데이트돼요.</p>
+<p class="note" data-due="{{ monday }}" data-week="{{ day(week) }}">{{ next_day }} 월요일에 업데이트돼요.</p>
+{% if got < asked_all %}<p class="note">이번 주는 질문 {{ asked_all }}개 중 {{ got }}개까지 받았어요. 나머지 가게는 내일 더해져요.</p>
+{% endif %}
 <p class="note">{{ counted }} 나온 이름과 비교했어요.</p>
 </div>
+
+<section id="sent" class="wrap" data-sent>
+<h2>내가 보낸 화환</h2>
+<p class="lead" data-none>보낸 화환은 여기에 모여요. 월요일마다 새 추천이 나오면 꽃이 그대로인지 시들었는지 볼 수 있어요.</p>
+<ul class="years stars sent" data-list hidden></ul>
+<p class="note state" role="status" data-state></p>
+<p class="note" data-some hidden>이 기기에만 저장돼요. <a href="{{ root }}monday.ics">월요일 아침 알림 받기</a></p>
+</section>
 
 {% if unknown %}
 <section>

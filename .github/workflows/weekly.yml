@@ -25,6 +25,8 @@ jobs:
         with: { python-version: "3.12", cache: pip }
       - run: pip install -r requirements.txt && sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk      # 크롬은 러너에 이미 있다
       - run: python -m unittest discover -s tests
+        env:
+          SKIP_BROWSER: ${{ github.event_name != 'push' && '1' || '' }}      # 휴대폰 화면 시험은 코드를 올릴 때만
       # 받은 답 원문은 저장소에 올리지 않고 이 작업의 보관함에만 둔다
       - uses: actions/cache@v6
         with:

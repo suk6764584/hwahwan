@@ -1,6 +1,6 @@
 {# 백년가게 한 곳. 추천에 나온 적이 없으면 들꽃, 있으면 그 AI의 꽃 #}
 {% extends "shop.html" %}
-{% block give %}<p class="kick">{{ about(s) }}, 백년가게</p><h1>{{ s.name }}에<br>화환 보내기</h1><p class="lead">{{ line }}</p>{% endblock %}
+{% block give %}<p class="kick">{{ about(s) }}, 백년가게</p><h1>{{ s.name }}에 <span class="nb">화환 보내기</span></h1><p class="lead">{{ line }}</p>{% endblock %}
 {% block view %}{{ star_picture(s, "a") }}{% endblock %}
 {% block look %}찾아본 결과 보기{% endblock %}
 {% block told %}

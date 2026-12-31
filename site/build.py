@@ -41,6 +41,16 @@ def callers(shop: dict) -> list[str]:
     return [a["id"] for a in shop["ais"]]
 
 
+def fold(line: str) -> str:
+    """달력 파일은 한 줄이 75바이트를 넘지 못한다. 넘으면 다음 줄 앞에 빈칸을 두고 잇는다(RFC 5545)."""
+    out, size = "", 0
+    for c in line:
+        if size + len(c.encode()) > 74:
+            out, size = out + "\r\n ", 1
+        out, size = out + c, size + len(c.encode())
+    return out
+
+
 def ask(shop: dict, answer: dict | None = None) -> str:
     """이 가게가 나온 답변이 기록된 GenRank.com 질문 쪽. AI 하나의 답변을 주면 그 AI 가 답한 질문으로."""
     return f"{GEN}/q/{quote((answer or shop)['leaf'])}--{shop['region']}"
@@ -66,6 +76,7 @@ class Site:
     def __init__(self, weeks: list[dict], out: Path, base: str, names_dir: Path | None = None):
         self.weeks, self.now, self.week = weeks, weeks[-1], weeks[-1]["week"]
         self.fresh = {w["week"] for w in weeks[-2:]}  # 가게마다 공유 그림을 따로 그릴 주
+        self.monday = date.fromisoformat(self.week) + timedelta(days=8)  # 새 추천이 올라오는 날
         self.out, self.base, self.names_dir = out, base.rstrip("/") + "/", names_dir
         self.root = "/" + self.base.split("/", 3)[3]
         self.addresses: list[str] = []
@@ -125,7 +136,7 @@ class Site:
             lstrip_blocks=True,
         )
         env.globals.update(
-            root=self.root, base=self.base, gen=GEN, repo=REPO, stars_from=STARS, week=self.week, counted=counted_from(self.now["since"]), preview=self.now.get("preview", False), svg_defs=Markup(sc.DEFS),
+            next_day=day(self.monday.isoformat()), root=self.root, base=self.base, gen=GEN, repo=REPO, stars_from=STARS, week=self.week, counted=counted_from(self.now["since"]), preview=self.now.get("preview", False), svg_defs=Markup(sc.DEFS),
             ai=AI, flowers=sc.FLOWERS, day=day, when=when, span=span, years=years, who=who, callers=callers, ask=ask, about=self.about_line,
             town=self.town, link=self.link, after=self.after, picture=self.picture, hundred=self.hundred, star_link=self.star_link, star_picture=self.star_picture, star_asks=self.star_asks, star_looked=self.star_looked,
             towns_by_sido=self.towns_by_sido(only_with_shops=True), towns_open=set(self.count),
@@ -187,7 +198,7 @@ class Site:
             line = f"{who(shop['month'])} 추천한 적 있는데 {day(self.week)}에는 빠졌어요."
         self.write(
             "hundred.html", f"b/{code}/", nav="100", title=title, where=f"{town['name']} {shop['kind']}", desc=f"{line} {town['full']}에 있는 백년가게예요.", og=code,
-            data=dict(page="shop", name=shop["name"], say=first, url=f"{self.base}b/{code}/"),
+            data=dict(page="shop", name=shop["name"], say=first, url=f"{self.base}b/{code}/", at=f"b/{code}", had=shop["now"], week=self.week),
             s=shop, says=says, first=first, line=line, hello=line if shop["month"] else "AI 추천에는 아직 없지만 단골은 알고 있어요.", looked=looked, asks=self.star_asks(shop), face=self.face[code], group=group, soils=soil(self.now["reads"], shop["region"], group),
             wreath=Markup(sc.bare(code, shop["month"], "단골 일동", first, gone=[a for a in shop["month"] if a not in shop["now"]], root=self.root)),
             qr=self.qr(f"b/{code}/"), qr_got=self.qr(f"b/{code}/#f={quote('단골 일동')}"),
@@ -209,6 +220,11 @@ class Site:
 
     def after(self, shop: dict) -> list[tuple[str, list[str]]]:
         return self.later.get(self.code(shop), [])
+
+    def still(self, shop: dict) -> list[str]:
+        """이번 주에 이 가게를 추천한 AI."""
+        after = self.after(shop)
+        return after[-1][1] if after else callers(shop)
 
     def gone(self, shop: dict) -> list[str]:
         """처음 부른 AI 가운데 가장 최근 답에서는 부르지 않은 곳. 이 꽃이 시든다."""
@@ -272,7 +288,7 @@ class Site:
         line = asked(shop, week, town["name"], list(dict.fromkeys(topics))) + " 전에는 안 나오던 가게예요."
         self.write(
             "shop.html", f"w/{code}/", title=f"{shop['name']} 사장님, 화환 왔습니다", where=f"{town['name']} {shop['leaf_name']}", desc=f"{line} 단골이 보낸 축하 화환이에요.", og=code if week in self.fresh else "home",
-            data=dict(page="shop", name=shop["name"], say=first, url=f"{self.base}w/{code}/"),
+            data=dict(page="shop", name=shop["name"], say=first, url=f"{self.base}w/{code}/", at=f"w/{code}", had=self.still(shop), week=self.week),
             s=shop, of=week, says=says, first=first, line=line, hello=line, face=self.face[code], group=LEAVES[shop["leaf"]][2], soils=soil(self.now["reads"], shop["region"], LEAVES[shop["leaf"]][2]),
             wreath=Markup(sc.bare(self.seed(shop), callers(shop), "단골 일동", first, gone=self.gone(shop), root=self.root)),
             qr=self.qr(f"w/{code}/"), qr_got=self.qr(f"w/{code}/#f={quote('단골 일동')}"),
@@ -285,7 +301,7 @@ class Site:
             "home.html", "", title="화환 왔습니다 - AI 추천에 처음 뜬 동네 가게에 화환 보내기",
             desc=f"챗GPT, 네이버 AI가 이번 주에 처음 추천한 동네 가게 {len(self.shops):,}곳. 사장님은 아마 모르실 거예요. 리본에 한마디 적어 화환을 보내 보세요.",
             shops=self.shops, lead=self.lead, old=self.aged[:10], oldest=years(self.aged[0], self.week) if self.aged else 0,
-            monday=date.fromisoformat(self.week) + timedelta(days=8), past=self.last_week(),
+            monday=self.monday, got=self.now.get("questions", 0), asked_all=self.now.get("asked", 0), past=self.last_week(),
             calls=Counter(a for s in self.shops for a in callers(s)), soils={r["id"]: r for r in soil(self.now["reads"], "all")},
             unknown=self.unknown, found=[s for s in by_age(self.shops) if s["hundred"]],
             kitchen=Markup(sc.scene("엄마네 부엌", sc.fronts("집", None)[0], "home", [], "큰아들", "엄마 밥이 1등", root=self.root, uid="m", title="아파트 현관 앞에 놓인 들꽃 화환")),
@@ -371,8 +387,8 @@ class Site:
             front=Markup(sc.scene("단골집", sc.fronts("식당", None)[0], "mine", [], "단골 일동", MINE_SAYS[0], root=self.root, uid="a", title="가게 앞에 놓인 화환")),
             wreath=Markup(sc.bare("mine", [], "단골 일동", MINE_SAYS[0], root=self.root)),
             data=dict(
-                page="mine", name="단골집", say=MINE_SAYS[0], listed=LISTED, url=f"{self.base}mine/", root=self.root, gen=GEN, week=day(self.week),
-                ais=list(AI), ai=list(AI.values()), stores=sc.STORES, cells=sc.cells(), box=sc.BOX,
+                page="mine", name="단골집", say=MINE_SAYS[0], listed=LISTED, url=f"{self.base}mine/", gen=GEN, day=day(self.week), week=self.week,
+                ais=list(AI.items()), stores=sc.STORES, cells=sc.cells(), box=sc.BOX,
             ),
         )  # fmt: skip
         if self.names_dir and self.names_dir.exists():
@@ -398,11 +414,37 @@ class Site:
         (self.out / "n").mkdir(exist_ok=True)
         (self.out / "n" / "shops.json").write_text(json.dumps(rows, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
+    def now_table(self) -> None:
+        """보낸 화환이 이번 주에도 그대로인지 볼 때 쓰는 표. 쪽이 있는 가게마다 이번 주에 추천한 AI 를 여섯 자리로 적는다."""
+        bits = lambda ids: sum(1 << i for i, a in enumerate(AI) if a in ids)  # noqa: E731
+        now = {f"w/{self.code(s)}": bits(self.still(s)) for week in self.weeks for s in week["shops"]}
+        now |= {f"b/{self.star_code(s)}": bits(s["now"]) for s in self.hundred["shops"]}
+        table = dict(week=self.week, monday=day(self.monday.isoformat()), ais=list(AI.items()), now=now)
+        (self.out / "n").mkdir(exist_ok=True)
+        (self.out / "n" / "now.json").write_text(json.dumps(table, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+    def reminder(self) -> None:
+        """월요일 아침 9시 달력 알림(네 번). 새 추천이 올라온 뒤라 보낸 화환이 시들었는지 볼 수 있다."""
+        where = f"{self.base}#sent"
+        lines = [
+            "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//hwahwan//KO", "METHOD:PUBLISH", "BEGIN:VEVENT", "UID:monday@hwahwan",
+            f"DTSTAMP:{self.monday:%Y%m%d}T000000Z", f"DTSTART:{self.monday:%Y%m%d}T000000Z", "DURATION:PT10M", "RRULE:FREQ=WEEKLY;COUNT=4",
+            "SUMMARY:보낸 화환이 시들었는지 보기", f"DESCRIPTION:새 추천이 올라왔어요. {where}", f"URL:{where}",
+            "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:보낸 화환이 시들었는지 보기", "TRIGGER:PT0M", "END:VALARM", "END:VEVENT", "END:VCALENDAR",
+        ]  # fmt: skip
+        (self.out / "monday.ics").write_bytes("".join(fold(line) + "\r\n" for line in lines).encode("utf-8"))
+
+    def script(self) -> None:
+        """js/ 의 조각을 번호 차례로 이어 파일 하나로 낸다. 한 번만 받으면 되고 서버가 무엇이든 그대로 돈다."""
+        parts = [p.read_text(encoding="utf-8").strip() for p in sorted((HERE / "js").glob("*.js"))]
+        (self.out / "static" / "app.js").write_text("(() => {\n" + "\n\n".join(parts) + "\n})();\n", encoding="utf-8")
+
     def build(self, og: bool = False) -> None:
         if self.out.exists():
             shutil.rmtree(self.out)
         self.out.mkdir(parents=True)
         shutil.copytree(HERE / "static", self.out / "static")
+        self.script()
         done = set()
         for week in reversed(self.weeks):
             for shop in week["shops"]:
@@ -416,6 +458,8 @@ class Site:
         self.old_page()
         self.mine_page()
         self.finder()
+        self.now_table()
+        self.reminder()
         self.write(
             "about.html",
             "about/",

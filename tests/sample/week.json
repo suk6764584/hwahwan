@@ -1,7 +1,8 @@
 {
  "week": "2026-12-27",
  "preview": true,
- "questions": 1,
+ "asked": 3,
+ "questions": 3,
  "regions": {
   "seoul-seodaemun": {
    "name": "신촌",

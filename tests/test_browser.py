@@ -1,0 +1,295 @@
+"""휴대폰 크기의 크롬으로 정말 눌러 보는 시험. 크롬이나 playwright 가 없으면 건너뛴다.
+
+재는 표만 보려면 python tests/test_browser.py --table [만들어 둔 dist] 를 돌린다(README 「휴대폰 화면」의 표).
+"""
+
+import functools, http.server, json, os, re, subprocess, sys, tempfile, threading, time, unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+WIDTHS = (320, 360, 375, 390, 412, 768, 1440)
+try:
+    from playwright.sync_api import sync_playwright
+except ImportError:
+    sync_playwright = None
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    """/hwahwan/ 아래에 놓인 것처럼 연다. 깃허브 페이지와 같은 자리다."""
+
+    late = {}  # {파일 이름: 몇 초 늦게 줄지}
+    extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, ".js": "text/javascript", ".ics": "text/calendar"}
+
+    def do_GET(self):
+        time.sleep(self.late.get(self.path.rsplit("/", 1)[-1], 0))
+        super().do_GET()
+
+    def translate_path(self, path):
+        return super().translate_path(re.sub(r"^/hwahwan", "", path) or "/")
+
+    def log_message(self, *a):
+        pass
+
+    def handle_one_request(self):
+        try:
+            super().handle_one_request()
+        except ConnectionError:  # 쪽을 옮기면 크롬이 받던 것을 끊는다
+            self.close_connection = True
+
+
+class Server(http.server.ThreadingHTTPServer):
+    request_queue_size = 128  # 크롬이 한꺼번에 여는 연결을 놓치지 않게
+
+
+def serve(folder):
+    s = Server(("127.0.0.1", 0), functools.partial(Quiet, directory=str(folder)))
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    return s, f"http://127.0.0.1:{s.server_port}/hwahwan/"
+
+
+def phone(browser, width=390, height=844, fonts=False):
+    c = browser.new_context(viewport=dict(width=width, height=height), is_mobile=width < 800, has_touch=width < 800, locale="ko-KR", permissions=["clipboard-read", "clipboard-write"])
+    if not fonts:
+        c.route(re.compile(r"cdn\.jsdelivr\.net"), lambda r: r.abort())  # 바깥 글꼴을 못 받아도 넘치지 않아야 한다
+    return c
+
+
+# 쪽마다 넘치는 너비, 가장 낮은 누르는 칸, 가장 작은 입력 글자. 글 속 링크는 뺀다
+MEASURE = """() => {
+  const seen = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden' };
+  const press = [...document.querySelectorAll('button, .btn, input, select, summary, .top a')].filter(seen);
+  const write = [...document.querySelectorAll('input, select')].filter(seen);
+  const one = e => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map(x => Math.round(x.top))).size };
+  return { over: document.documentElement.scrollWidth - innerWidth,
+           head: Math.max(...[...document.querySelectorAll('.top a')].map(one)),
+           press: Math.min(...press.map(e => Math.round(e.getBoundingClientRect().height))),
+           write: write.length ? Math.min(...write.map(e => parseFloat(getComputedStyle(e).fontSize))) : null }
+}"""
+
+
+def table(browser, base, pages):
+    rows = []
+    for w in WIDTHS:
+        c = phone(browser, w, 844 if w < 700 else 1024 if w < 1000 else 900)
+        tab, got = c.new_page(), []
+        for path in pages:
+            tab.goto(base + path)
+            got.append(tab.evaluate(MEASURE))
+        rows.append((w, max(g["over"] for g in got), max(g["head"] for g in got), min(g["press"] for g in got), min(g["write"] for g in got if g["write"])))
+        c.close()
+    return rows
+
+
+@unittest.skipIf(os.environ.get("SKIP_BROWSER"), "자료만 바뀌는 날에는 건너뜀")
+@unittest.skipUnless(sync_playwright, "playwright 없음")
+class Phone(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.out, s = Path(cls.tmp.name) / "dist", ROOT / "tests" / "sample"
+        subprocess.run([sys.executable, "-X", "utf8", str(ROOT / "site" / "build.py"), str(s / "week0.json"), str(s / "week.json"), "--names", str(s / "names"), "--out", str(cls.out), "--base", "https://example.org/hwahwan/"], check=True, capture_output=True)
+        cls.server, cls.base = serve(cls.out)
+        cls.play = sync_playwright().start()
+        try:
+            cls.browser = cls.play.chromium.launch(channel="chrome")
+        except Exception:
+            cls.tearDownClass()
+            raise unittest.SkipTest("크롬 없음") from None
+
+    @classmethod
+    def tearDownClass(cls):
+        if getattr(cls, "browser", None):
+            cls.browser.close()
+        cls.play.stop()
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.tmp.cleanup()
+
+    def setUp(self):
+        self.context = phone(self.browser)
+        self.tab, self.errors = self.context.new_page(), []
+        self.tab.on("pageerror", lambda e: self.errors.append(str(e)))
+
+    def tearDown(self):
+        self.context.close()
+        self.assertEqual(self.errors, [])
+
+    def open(self, path=""):
+        self.tab.goto(self.base + path)
+        return self.tab
+
+    def page_of(self, name):
+        rows = json.loads((self.out / "n" / "shops.json").read_text(encoding="utf-8"))
+        return next(path for n, _, path in rows if n == name)
+
+    def wait_text(self, where, words):
+        self.tab.wait_for_function("([s, w]) => document.querySelector(s)?.innerText.includes(w)", arg=[where, words], timeout=5000)
+
+    def send(self, path):
+        t = self.open(path)
+        t.evaluate("Object.defineProperty(navigator, 'share', { value: undefined, configurable: true })")
+        t.click("[data-send]")
+        t.wait_for_selector("[data-after]:not([hidden])")
+        return t
+
+    # ---- 화면 크기
+    def test_nothing_spills_and_everything_is_big_enough_to_press(self):
+        for w, over, head, press, write in table(self.browser, self.base, ["", self.page_of("보기수제비"), self.page_of("보기면옥"), "mine/", "100/", "r/seoul-seodaemun/", "about/"]):
+            self.assertLessEqual(over, 0, w)
+            self.assertEqual(head, 1, w)  # 머리글이 두 줄로 꺾이지 않는다
+            self.assertGreaterEqual(press, 44, w)
+            self.assertGreaterEqual(write, 16, w)
+
+    def test_wreath_stays_in_sight_while_choosing_words(self):
+        """문구를 고르는 동안 화환과 리본이 위에 남아 있고 보내기 단추는 늘 화면 아래에 있다."""
+        t = self.open(self.page_of("보기수제비"))
+        bottom = "() => { const r = document.querySelector('[data-send]').getBoundingClientRect(); return innerHeight - r.bottom }"
+        self.assertTrue(0 <= t.evaluate(bottom) <= 24)
+        t.locator("[data-say]").last.scroll_into_view_if_needed()
+        t.evaluate("scrollBy(0, 260)")
+        view = t.evaluate("() => { const r = document.querySelector('.view').getBoundingClientRect(), a = document.querySelector('.view [data-ribbon=say]').getBoundingClientRect(); return [r.top, r.bottom, a.top, a.bottom] }")
+        self.assertGreaterEqual(view[2], 0)  # 리본 첫 글자가 잘리지 않는다
+        self.assertLess(view[1], 844 * 0.5)  # 고르는 단추가 놓일 자리가 절반 넘게 남는다
+        t.click("[data-say='돈 세다 잠드소서']")
+        self.assertEqual(t.eval_on_selector_all(".view [data-ribbon=say] text", "e => e.map(x => x.textContent).join('')"), "돈세다잠드소서")
+        self.assertTrue(0 <= t.evaluate(bottom) <= 24)
+
+    # ---- 첫 화면에서 찾기
+    def test_finding_a_shop_says_what_is_going_on(self):
+        Quiet.late = {"shops.json": 1.8}
+        self.addCleanup(Quiet.late.clear)
+        t = self.open()
+        t.fill("[data-go] input", "보기수제")
+        self.wait_text("[data-go] [data-state]", "불러오고 있어요")
+        self.wait_text("[data-hits]", "신촌 한식당")
+        t.fill("[data-go] input", "세상에없는집")
+        self.wait_text("[data-go] [data-state]", "명단에 없는 이름이에요")
+        self.wait_text("[data-hits]", "직접 만들기")
+
+    def test_finding_a_shop_when_the_list_fails(self):
+        t = self.open()
+        t.route("**/n/shops.json", lambda r: r.fulfill(status=503))
+        t.fill("[data-go] input", "보기수제비")
+        self.wait_text("[data-go] [data-state]", "못 불러왔어요")
+        t.press("[data-go] input", "Enter")
+        self.assertTrue(t.url.endswith("/hwahwan/"))  # 못 불러왔는데 다른 쪽으로 보내지 않는다
+        t.unroute("**/n/shops.json")
+        t.click("[data-go] [data-state] button")
+        self.wait_text("[data-hits]", "신촌 한식당")
+        t.press("[data-go] input", "Enter")
+        t.wait_for_url("**/" + self.page_of("보기수제비"))
+
+    def test_finding_a_shop_without_the_internet(self):
+        t = self.open()
+        self.context.set_offline(True)
+        t.fill("[data-go] input", "보기수제비")
+        self.wait_text("[data-go] [data-state]", "인터넷이 끊겨서")
+        self.context.set_offline(False)
+        self.wait_text("[data-hits]", "신촌 한식당")  # 다시 이어지면 스스로 찾는다
+
+    # ---- 보내고 받기
+    def test_sent_link_opens_as_a_wreath_from_me(self):
+        t = self.open(path := self.page_of("보기수제비"))
+        t.evaluate("Object.defineProperty(navigator, 'share', { value: undefined, configurable: true })")
+        t.fill("#say", "국물이 끝내줘요")
+        t.fill("#from", "3년 단골 민지")
+        t.click("[data-send]")
+        t.wait_for_selector("[data-after]:not([hidden])")
+        words = t.evaluate("navigator.clipboard.readText()")
+        self.assertIn("보기수제비 사장님, 화환 왔습니다 - 3년 단골 민지", words)
+        link = words.split("\n")[1].replace("https://example.org/hwahwan/", self.base)
+        t.goto(link)  # 같은 탭에서 열어도(주소의 # 뒤만 다름) 받은 화면으로 바뀐다
+        self.wait_text(".name", "보기수제비 사장님")
+        self.assertIn("3년 단골 민지 님이 보냈어요", t.inner_text(".name"))
+        t.click('a[href="#said"]')
+        t.reload()
+        self.wait_text(".name", "보기수제비 사장님")  # 답변을 보고 새로 고쳐도 받은 화환이 남는다
+        self.assertEqual(path, link.split("#")[0].removeprefix(self.base))
+
+    def test_script_that_fails_is_fetched_again(self):
+        """동작 파일을 못 받으면 한 번 더 받고, 그래도 안 되면 새로 고치라고 알린다. 안 그러면 받은 화환이 안 보인다."""
+        link = self.page_of("보기수제비") + "#r=%EA%B5%AD%EB%AC%BC&f=%EB%AF%BC%EC%A7%80"
+        for fails, want in ((1, True), (9, False)):
+            with self.subTest(fails=fails):
+                t, left = self.context.new_page(), [fails]
+
+                def answer(r):
+                    left[0] -= 1
+                    r.abort() if left[0] >= 0 else r.continue_()
+
+                t.route("**/static/app.js*", answer)
+                t.goto(self.base + link)
+                if want:
+                    t.wait_for_selector("body.is-got", timeout=5000)
+                else:
+                    t.wait_for_selector("[data-broken]:not([hidden])", timeout=5000)
+
+    def test_wreaths_i_sent_are_checked_every_week(self):
+        """보낸 화환은 첫 화면 맨 위에 모이고, 새 주가 되면 그대로인지 시들었는지 달라진다."""
+        self.send(self.page_of("보기수제비"))
+        self.send(self.page_of("보기면옥"))
+        t = self.open()
+        self.wait_text("[data-list]", "보기수제비")
+        said = t.inner_text("[data-list]")
+        self.assertIn("네이버 AI탭이 추천했어요.", said)
+        self.assertIn("아직 추천에 없는 가게예요.", said)
+        self.assertEqual(said.count("1월 4일 월요일에 다시 확인"), 2)
+        self.assertLess(t.locator("#sent").bounding_box()["y"], t.locator(".street").first.bounding_box()["y"])
+        table = json.loads((self.out / "n" / "now.json").read_text(encoding="utf-8"))
+        table |= dict(week="2027-01-03", monday="1월 11일")
+        table["now"] |= {self.page_of("보기수제비").strip("/"): 0, self.page_of("보기면옥").strip("/"): 0b1100}
+        t.route("**/n/now.json", lambda r: r.fulfill(json=table))
+        t.reload()
+        self.wait_text("[data-list]", "꽃이 시들었어요")
+        self.assertIn("드디어 챗GPT와 클로드가 추천했어요!", t.inner_text("[data-list]"))
+        self.assertIn("naver-aitab-dry", t.inner_html("[data-list]"))
+        t.locator("[data-list] li", has_text="보기면옥").get_by_text("지우기").click()
+        self.assertNotIn("보기면옥", t.inner_text("[data-list]"))
+        t.route("**/n/now.json", lambda r: r.abort())
+        t.reload()
+        self.wait_text("#sent [data-state]", "확인하지 못했어요")
+        self.assertIn("보기수제비", t.inner_text("[data-list]"))
+
+    def test_shop_not_on_the_list(self):
+        t = self.open("mine/#n=" + "보기떡볶이")
+        t.select_option("#town", label="신촌")
+        self.wait_text("[data-found]", "곳에는 없어요")
+        t.route("**/n/seoul-seodaemun.json", lambda r: r.abort())
+        t.reload()
+        t.select_option("#town", label="신촌")
+        self.wait_text("[data-found]", "불러오지 못했어요")
+        t.unroute("**/n/seoul-seodaemun.json")
+        t.click("[data-found] button")
+        self.wait_text("[data-found]", "곳에는 없어요")
+
+    def test_stand_up_and_officials_are_refused(self):
+        t = self.open(self.page_of("보기수제비"))
+        t.click("[data-stand]")
+        t.click("[data-up]")
+        self.wait_text("[data-tell]", "화환 왔습니다")
+        t.click("[data-close]")
+        t.fill("#from", "청와대 경호실장")
+        t.click("[data-send]")
+        self.wait_text("[data-warn]", "막아 뒀어요")
+        self.assertTrue(t.locator("[data-after]").is_hidden())
+
+
+if __name__ == "__main__":
+    if "--table" in sys.argv:
+        folder = Path(sys.argv[-1]) if not sys.argv[-1].startswith("--") else ROOT / "dist"
+        server, base = serve(folder)
+        rows = json.loads((folder / "n" / "shops.json").read_text(encoding="utf-8"))
+        pages = ["", rows[0][2], next(p for _, _, p in rows if p[0] == "b"), "mine/", "100/", "r/", "about/"]
+        with sync_playwright() as play:
+            chrome = play.chromium.launch(channel="chrome")
+            print("| 화면 너비 | 옆으로 넘침 | 머리글 | 가장 낮은 누르는 칸 | 가장 작은 입력 글자 |\n|---|---|---|---|---|")
+            for w, over, head, press, write in table(chrome, base, pages):
+                print(f"| {w}px | {max(over, 0)}px | {head}줄 | {press}px | {write:g}px |")
+            print("\n| 390×844 화면에서 | 제목 | 이름 칸 | 화환 그림 | 보내기 단추 |\n|---|---|---|---|---|")
+            tab = phone(chrome, fonts=True).new_page()
+            for name, path, spots in (("첫 화면", "", ("h1", "[data-go] input", ".shop .pic", ".shop .btn")), ("가게 페이지", rows[0][2], ("h1", "", ".view", "[data-send]"))):
+                tab.goto(base + path, wait_until="networkidle")
+                at = [tab.evaluate("s => { const r = document.querySelector(s).getBoundingClientRect(); return `${Math.round(r.top)}~${Math.round(r.bottom)}` }", s) if s else "" for s in spots]
+                print(f"| {name} | " + " | ".join(at) + " |")
+    else:
+        unittest.main()
