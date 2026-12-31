@@ -307,6 +307,11 @@ class Site(unittest.TestCase):
             self.assertRegex(self.pages[n], r'<p class="lead" data-lead><a href="https://www\.genrank\.com/ko-kr/r', n)
             self.assertRegex(self.pages[n], r"<div data-town-street>.*?<article", n)
 
+    def test_pictures_are_ready_when_the_page_is_captured(self):
+        """decoding="async" 를 달면 다 받은 그림도 한 박자 늦게 그려져, 쪽을 통째로 찍을 때 빈칸으로 남는 일이 있다(여섯 번에 한 번)."""
+        for n, h in self.pages.items():
+            self.assertNotIn('decoding="async"', h, n)
+
     def test_first_source_link_comes_early(self):
         """검색 로봇이나 읽어 주는 기기가 그림보다 자료와 출처 링크를 먼저 만난다."""
         home = self.pages["index.html"]

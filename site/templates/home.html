@@ -32,9 +32,9 @@
 <div class="wrap counter" data-at="2" data-page="1" data-story>
 <div data-near>
 <figure>
-<img class="s2" src="{{ root }}static/img/stand.webp" alt="동네 빵집 계산대에 휴대폰을 세워 둔 모습" width="864" height="1152" loading="lazy" decoding="async">
-<img class="s1" data-src="{{ root }}static/img/hold.webp" alt="계산하던 손님이 휴대폰으로 리본 문구를 고르는 모습" width="864" height="1152" decoding="async">
-<img class="s3" data-src="{{ root }}static/img/take.webp" alt="사장님이 받은 화환을 두 손으로 들고 보는 모습" width="864" height="1152" decoding="async">
+<img class="s2" src="{{ root }}static/img/stand.webp" alt="동네 빵집 계산대에 휴대폰을 세워 둔 모습" width="864" height="1152" loading="lazy" decoding="sync">
+<img class="s1" data-src="{{ root }}static/img/hold.webp" alt="계산하던 손님이 휴대폰으로 리본 문구를 고르는 모습" width="864" height="1152" decoding="sync">
+<img class="s3" data-src="{{ root }}static/img/take.webp" alt="사장님이 받은 화환을 두 손으로 들고 보는 모습" width="864" height="1152" decoding="sync">
 <div class="screen" aria-hidden="true">
 <div class="s1 s3"><small class="s1">{{ about(host) }}</small><small class="s3"><b>단골 일동</b> 님이 보냈어요</small><strong class="s1">{{ host.name }}에<br>화환 보내기</strong><strong class="s3">{{ host.name }} 사장님,<br>화환 왔습니다</strong>
 {{ host_scene }}
@@ -58,7 +58,7 @@
 <h2>처음 나온 가게 10곳 중<br> {{ past.of_ten }}곳은 한 주 만에 빠져요</h2>
 <p class="lead">{{ day(past.week) }}에 처음 나온 {{ "{:,}".format(past.all) }}곳 중 {{ "{:,}".format(past.all - past.again) }}곳이 {{ day(week) }} 답변에는 없었어요. 축하는 이번 주에 보내세요.</p>
 <div class="ten" role="img" aria-label="화환 10개 중 {{ past.of_ten }}개가 시들었어요">
-{% for name in past.ten %}<span><img src="{{ root }}static/img/m-{{ name }}.webp" alt="" width="150" height="280" loading="lazy" decoding="async"></span>{% endfor %}
+{% for name in past.ten %}<span><img src="{{ root }}static/img/m-{{ name }}.webp" alt="" width="150" height="280" loading="lazy" decoding="sync"></span>{% endfor %}
 </div>
 <dl class="split" style="--keep:{{ 10 - past.of_ten }}">
 <div><dt>이번 주에도 나옴</dt><dd>{{ "{:,}".format(past.again) }}곳</dd></div><div><dt>빠짐</dt><dd>{{ "{:,}".format(past.all - past.again) }}곳</dd></div>
