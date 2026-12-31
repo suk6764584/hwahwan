@@ -38,7 +38,7 @@
 <p class="lead">꽃마다 추천한 AI가 달라요. {{ topic(flowers[rows[-1].id]) }} {{ is_(ai[rows[-1].id]) }}. {{ day(past.week) }}에 처음 추천한 {{ "{:,}".format(rows[-1].first) }}곳 중 {{ day(week) }}에도 추천한 곳은 {{ "{:,}".format(rows[-1].still) }}곳이었어요.</p>
 <ul class="life">
 {% for r in rows %}
-<li style="--s:{{ r.share }}"><span class="pie"><img src="{{ root }}static/img/f-{{ r.id }}-dry.webp" alt="" width="368" height="368" loading="lazy" decoding="sync"><img src="{{ root }}static/img/f-{{ r.id }}.webp" alt="" width="368" height="368" loading="lazy" decoding="sync"></span><strong>{{ r.share }}%</strong><b>{{ ai[r.id] }}</b><span>{{ flowers[r.id] }}</span></li>
+<li style="--s:{{ r.share }}"><span class="pie"><img src="{{ root }}static/img/f-{{ r.id }}-dry.webp" alt="" width="368" height="368" loading="lazy"><img src="{{ root }}static/img/f-{{ r.id }}.webp" alt="" width="368" height="368" loading="lazy"></span><strong>{{ r.share }}%</strong><b>{{ ai[r.id] }}</b><span>{{ flowers[r.id] }}</span></li>
 {% endfor %}
 </ul>
 <p class="note">한 주 뒤에도 같은 AI가 또 추천한 가게의 몫이에요.</p>
