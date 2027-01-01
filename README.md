@@ -69,7 +69,7 @@ def shop(s: dict, code: str, town: dict, line: str, drawn: bool) -> dict:
 | 동네 75쪽 | `town` | [/r/seoul-seodaemun/](https://suk6764584.github.io/hwahwan/r/seoul-seodaemun/) 200 | 신촌에서 AI가 새로 추천한 가게 7곳 |
 | 업종 8쪽 | `kind` | [/c/places-cafes/](https://suk6764584.github.io/hwahwan/c/places-cafes/) 200 | 이번 주 AI가 새로 추천한 카페와 빵집 221곳 |
 
-응답 200과 제목은 [`tests/deployed.py`](tests/deployed.py)가 배포한 바로 뒤에 이 표의 주소와 갈래마다 4쪽씩을 열어 본 것입니다. 제목이 겹치거나 공유 그림이 안 열리면 배포가 실패로 끝납니다. ([실행 기록](https://github.com/suk6764584/hwahwan/actions/workflows/weekly.yml))
+응답 200과 제목은 [`tests/deployed.py`](tests/deployed.py)가 배포한 바로 뒤에 이 표의 주소와 갈래마다 4쪽씩을 열어 본 것입니다. 제목이 겹치거나 공유 그림이 안 열리면 실패로 끝납니다. ([2027년 1월 2일 실행 기록](https://github.com/suk6764584/hwahwan/actions/runs/53162408541))
 
 ## 휴대폰 화면
 
@@ -113,7 +113,7 @@ def shop(s: dict, code: str, town: dict, line: str, drawn: bool) -> dict:
 
 [`tests/test_browser.py`](tests/test_browser.py)가 너비 320, 360, 375, 390, 412, 768, 1440px에서 옆으로 넘침 0px, 누르는 칸 44px 이상, 입력 글자 17px 이상인지 잽니다. 누른 단추에 색이 남지 않고 키보드로 옮겨 다니면 리본 모양 단추에도 테두리가 온전히 보입니다. 문단 끝에 낱말 하나만 남거나 「12월 27일」이 두 줄로 갈라지지 않습니다.
 
-보이는 가게의 그림만 먼저 받고 나머지는 화면이 뜬 뒤에 받습니다. 배포한 주소를 Lighthouse 휴대폰 기준으로 4번씩 쟀더니 가장 큰 그림이 첫 화면은 1.8~2.6초, 가게 쪽은 1.9~2.7초에 떴습니다. 접근성과 검색은 잴 때마다 100점이었습니다.
+보이는 가게의 그림만 먼저 받고 나머지는 화면이 뜬 뒤에 받습니다. 배포한 주소를 Lighthouse 휴대폰 기준으로 4번씩 쟀더니 가장 큰 그림이 첫 화면은 1.9~2.8초, 가게 쪽은 2.1~2.7초에 떴습니다. 접근성과 검색은 잴 때마다 100점이었습니다.
 
 ## 늦거나 안 될 때
 
