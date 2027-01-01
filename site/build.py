@@ -68,6 +68,20 @@ def ask(shop: dict, answer: dict | None = None) -> str:
     return f"{GEN}/q/{quote((answer or shop)['leaf'])}--{shop['region']}"
 
 
+def hold_dates(html: str) -> str:
+    """「12월 27일」이 두 줄로 갈라지지 않게 본문에서만 달과 날 사이를 안 끊기는 빈칸으로 바꾼다. 자료(script)와 그림(svg), 두 줄로 적는 dt 는 그대로 둔다."""
+    head, tag, body = html.partition("<body>")
+    parts = re.split(r"(<script.*?</script>|<svg.*?</svg>|<dt>.*?</dt>)", body, flags=re.S)
+    parts[::2] = [re.sub(r"(?<=\d월) (?=\d+일[^<>]*<)", "\u00a0", p) for p in parts[::2]]
+    return head + tag + "".join(parts)
+
+
+def question_head(question: str) -> Markup:
+    """질문을 넣은 제목. 송명의 낫표는 반이 빈칸이라 그만큼 당기고(style.css 의 .q-in, .q-out), 낫표가 말과 떨어져 다음 줄로 가지 않게 한다."""
+    first, *middle, last = question.split(" ")
+    return Markup('AI한테 <span class="nb"><span class="q-in">「</span>{}</span> {} <span class="nb">{}<span class="q-out">」</span>라고</span> 물었더니').format(first, " ".join(middle), last)
+
+
 def small(svg: str) -> Markup:
     """작게 놓는 가게 그림. 가게 앞과 화환을 작은 판(-c.webp)으로 바꾼다."""
     return Markup(re.sub(r"(static/img/(?:s\d+|w-[a-z-]+))\.webp", r"\1-c.webp", svg))
@@ -150,7 +164,7 @@ class Site:
         html = self.env.get_template(template).render(
             path=path, title=title, desc=desc, og=og, nav=nav, back=back, data=data, where=where, **ctx
         )
-        html = re.sub(r"\n\s*(?=<)", "", html).strip()  # 태그 사이 줄바꿈만 없애 가볍게 한다
+        html = hold_dates(re.sub(r"\n\s*(?=<)", "", html).strip())  # 태그 사이 줄바꿈만 없애 가볍게 한다
         page = self.out / path if path.endswith(".html") else self.out / path / "index.html"
         page.parent.mkdir(parents=True, exist_ok=True)
         page.write_text(html, encoding="utf-8")
@@ -436,7 +450,7 @@ class Site:
         self.write(
             "list.html", "last/", nav="now", title=f"지난주에 처음 나온 가게 {past['all']:,}곳, 이번 주에는?",
             desc=f"{day(past['week'])}에 처음 나온 가게 {past['all']:,}곳 중 {gone:,}곳이 {day(self.week)} AI 답변에서 빠졌어요. 빠진 가게는 화환 꽃이 시들어요.",
-            kick="", h1=f"지난주 {past['all']:,}곳 중 {gone:,}곳은 이번 주에 빠졌어요", lead="추천에서 빠지면 화환 꽃이 시들고, 다시 나오면 살아나요.", of=past["week"],
+            h1=f"지난주 {past['all']:,}곳 중 {gone:,}곳은 이번 주에 빠졌어요", lead="추천에서 빠지면 화환 꽃이 시들고, 다시 나오면 살아나요.", of=past["week"],
             source=dict(what="지역 지수", href=f"{GEN}/r", weeks=f"{day(past['week'])}과 {when(self.week)}"), shops=self.wilted, table=[], asks=[], rows=by_decade(self.oldest(shops)), rows_title="1999년까지 영업 허가를 받은 가게", stars=[], life=self.bloom_life(), past=past,
         )  # fmt: skip
 
@@ -469,7 +483,7 @@ class Site:
             ]
             self.write(
                 "list.html", f"r/{key}/", nav="now", og=self.code(here[0]), title=f"{town['name']}에서 AI가 새로 추천한 가게 {len(here)}곳", desc=f"{when}에 {town['full']} AI 추천에 처음 나온 가게예요. {first} 등 {len(here)}곳.",
-                kick="", h1=f"{town['name']}에서 AI가 새로 추천한 가게", of=self.week,
+                h1=f"{town['name']}에서 AI가 새로 추천한 가게", of=self.week,
                 lead=Markup(f'<a href="{GEN}/r/{key}">{when} AI 답변</a>에 {town["name"]} 가게 {len(here)}곳이 처음 나왔어요. 사장님은 아직 모르실 거예요.'),
                 source=dict(what=f"{town['name']} 지수", href=f"{GEN}/r/{key}", weeks=None), shops=here[:24], table=here, asks=asks, rows=[], rows_title="", stars=[s for s in self.hundred["shops"] if key in s["towns"]],
             )  # fmt: skip
@@ -481,7 +495,7 @@ class Site:
         self.write(
             "list.html", f"q/{s['leaf']}--{s['region']}/", nav="now", back=self.back_to(s), og=self.code(s), title=f"{s['q']}: 이번 주 새로 나온 가게 {len(some)}곳",
             desc=f"AI한테 「{s['q']}」라고 물었을 때 {when}에 처음 나온 가게예요. {', '.join(x['name'] for x in some[:6])}.",
-            kick="AI에 물어본 질문", h1=s["q"], of=self.week,
+            h1=question_head(s["q"]), of=self.week,
             lead=Markup(f'최근 4주 동안 <a href="{ask(s)}">GenRank.com 답변</a>에 {s["names"]}곳이 나왔고, 그중 {when}에 처음 나온 가게는 {len(some)}곳이에요.'),
             source=dict(what="답변 전체", href=ask(s), weeks=None), shops=some, table=[], asks=[], rows=[], rows_title="", stars=[],
         )  # fmt: skip
@@ -494,7 +508,7 @@ class Site:
                 continue
             self.write(
                 "list.html", f"c/{leaf}/", nav="now", og=self.code(some[0]), title=f"이번 주 AI가 새로 추천한 {name} {len(some):,}곳", desc=f"전국 {name} {len(some):,}곳이 {when}에 처음 나왔어요. {', '.join(s['name'] for s in some[:6])} 등.",
-                kick="", h1=f"이번 주 AI가 새로 추천한 {name}", of=self.week,
+                h1=f"이번 주 AI가 새로 추천한 {name}", of=self.week,
                 lead=Markup(f'<a href="{GEN}/c/{leaf}">{when} AI 답변</a>에 전국 {len({s["region"] for s in some})}개 동네에서 {len(some):,}곳이 처음 나왔어요. 오래된 가게부터 보여 드려요.'),
                 source=dict(what=f"{LEAVES[leaf][0]} 지수", href=f"{GEN}/c/{leaf}", weeks=None), shops=some[:16], table=[], asks=[], rows=by_decade(some), rows_title="영업 허가를 받은 해", stars=[],
             )  # fmt: skip
@@ -506,7 +520,7 @@ class Site:
         self.write(
             "list.html", "old/", nav="now", og=self.code(old[0]), title="오래된 가게부터 보기: 이번 주 AI 추천에 처음 나온 곳",
             desc=f"이번 주 AI 추천에 처음 나온 가게를 오래된 순서로 볼 수 있어요. 가장 오래된 곳은 {old[0]['open'][:4]}년에 영업 허가를 받은 {old[0]['name']}이에요.",
-            kick="", h1="오래된 가게인데 이제야 나왔어요", of=self.week,
+            h1="오래된 가게인데 이제야 나왔어요", of=self.week,
             lead=Markup(f'<a href="{GEN}/r">{day(self.week)} AI 답변</a>에 처음 나온 가게 중 {len(old)}곳은 1999년까지 영업 허가를 받은 집이에요.'),
             source=dict(what="지역 지수", href=f"{GEN}/r", weeks=None), shops=old[:12], table=[], asks=[], rows=by_decade(old), rows_title="영업 허가를 받은 해", stars=[],
         )  # fmt: skip

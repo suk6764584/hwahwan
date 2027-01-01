@@ -72,7 +72,7 @@
 <section id="week">
 <div class="wrap week">
 <h2>처음 나온 가게 10곳 중<br> {{ past.of_ten }}곳은 한 주 만에 빠져요</h2>
-<p class="lead">{{ day(past.week) }}에 처음 나온 {{ "{:,}".format(past.all) }}곳 중 {{ "{:,}".format(past.all - past.again) }}곳이 {{ day(week) }} 답변에는 없었어요. 축하는 이번 주에 보내세요.</p>
+<p class="lead">{{ day(past.week) }}에 처음 나온 {{ "{:,}".format(past.all) }}곳 중 {{ "{:,}".format(past.all - past.again) }}곳이 {{ day(week) }} 답변에는 없었어요. 축하는 <span class="nb">이번 주에</span> 보내세요.</p>
 <div class="ten" role="img" aria-label="화환 10개 중 {{ past.of_ten }}개가 시들었어요">
 {% for name in past.ten %}<span><img src="{{ root }}static/img/m-{{ name }}.webp" alt="" width="150" height="280" loading="lazy"></span>{% endfor %}
 </div>

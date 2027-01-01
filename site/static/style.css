@@ -8,6 +8,9 @@
    휴대폰 390×844 에서 가게 쪽을 열면 간판, 화환, 문구, 보내기 단추가 한 화면에 다 들어온다. 더 작은 화면에서는 단추를 엄지 자리에 고정하고,
           문구를 고르는 동안 화환은 위에 붙어 있다. 고른 뒤 남는 색과 누를 때 번쩍임이 없다
    넓은 화면 900 부터 왼쪽에 화환을 세워 두고 오른쪽에서 고른다. 개근상은 두 칸에서 네 칸으로, 사진과 글은 위아래에서 좌우로 바뀐다
+          가게 줄은 글줄에 맞춰 시작해 창 끝까지 간다. 잘린 가게가 보여 옆으로 더 있다는 것을 안다
+   자판  옮겨 다니는 자리에 먹색 테두리를 두른다. 리본 모양으로 바뀐 단추에서도 잘리지 않는다
+   글줄  문단 끝에 낱말 하나만 남거나 「12월 27일」이 두 줄로 갈라지지 않는다(build.py 의 hold_dates)
    재기  tests/test_browser.py 가 너비 320~1440 에서 넘침, 누르는 칸, 글자 크기를 잰다 */
 @font-face {
   font-family: sign;
@@ -99,6 +102,12 @@ h2 {
   letter-spacing: -0.03em;
   text-wrap: balance;
 }
+/* 문단 마지막 줄에 「드려요.」 하나만 남지 않게 */
+p,
+q,
+blockquote {
+  text-wrap: pretty;
+}
 h1 {
   font-size: var(--t1);
 }
@@ -140,6 +149,13 @@ section {
 }
 .nb {
   white-space: nowrap;
+}
+/* 질문을 넣은 제목의 낫표. 글자 칸의 반이 빈칸이라 그만큼 당긴다 */
+.q-in {
+  margin-left: -0.45em;
+}
+.q-out {
+  margin-right: -0.45em;
 }
 .sr {
   position: absolute;
@@ -256,9 +272,27 @@ summary {
     text-decoration: underline;
   }
 }
+/* 자판으로 옮겨 다닐 때. 밝은 자리에서는 먹색 테두리를 띄워서, 검은 단추와 카메라 화면에서는 흰 테두리를 안쪽에 두른다 */
 :focus-visible {
-  outline: 3px solid #2d6cdf;
-  outline-offset: 2px;
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.go :is(a, input, button):focus-visible,
+.real:focus-visible {
+  outline-offset: -6px;
+}
+.go .btn:focus-visible,
+.real:focus-visible,
+.snap :focus-visible {
+  outline-color: #fff;
+}
+/* 끌어서 고른 글자와 적는 칸의 깜빡이도 리본 색 */
+::selection {
+  background: var(--rose);
+  color: var(--wine);
+}
+input {
+  caret-color: var(--wine);
 }
 
 /* 휴대폰에서 먼저 정한 것. 보내기 단추는 엄지 자리에, 화환은 위에 붙는다 */
@@ -268,8 +302,8 @@ summary {
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
-    margin: 0 calc(var(--side) * -1);
-    padding: 0 var(--side);
+    margin: -6px calc(var(--side) * -1); /* 위아래 6 은 초점 테두리가 잘리지 않을 자리 */
+    padding: 6px var(--side);
   }
   /* 고르는 동안 화환이 위에 붙어 있다. 간판 위쪽은 접어 화환과 리본만 남긴다.
      글자를 칠 때는 자판이 올라와 자리가 좁으므로 놓아준다 */
@@ -417,6 +451,9 @@ summary {
   .top.sub nav {
     display: none;
   }
+  .top:not(.sub) ~ main .page {
+    padding-top: 20px;
+  }
 }
 .is-got .top nav,
 .is-got .alarm,
@@ -531,7 +568,8 @@ summary {
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scroll-padding-left: var(--side);
-  padding: 0 var(--side) 4px;
+  padding: 0 var(--side) 6px;
+  margin-bottom: -2px;
   scrollbar-width: none;
 }
 .street::-webkit-scrollbar,
@@ -568,13 +606,25 @@ summary {
 .shop .btn {
   margin-top: 12px;
 }
+/* 리본 천은 ::before 가 그린다. 단추를 리본 모양으로 자르면 초점 테두리도 같이 잘려 안 보인다 */
+.say::before,
+.picks button[aria-pressed="true"]::before,
+.tape::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--ribbon);
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--notch)) 50%, 100% 100%, 0 100%, var(--notch) 50%);
+}
 .say {
+  --notch: 12px;
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   height: var(--press);
   padding: 0 28px;
-  background: var(--ribbon);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 50%, 100% 100%, 0 100%, 12px 50%);
   color: var(--wine);
   font:
     400 20px/1 ribbon,
@@ -592,10 +642,21 @@ summary {
 .turn .btn {
   min-height: var(--press);
   font-size: var(--t4);
-  padding: 0 16px;
+  padding: 0 14px;
 }
 .turn .note {
   font-variant-numeric: tabular-nums;
+}
+.turn > :last-child {
+  display: flex;
+  gap: 8px;
+}
+.turn [aria-disabled="true"] {
+  background: none;
+  border-color: var(--line);
+  color: #77726a;
+  cursor: default;
+  transform: none;
 }
 [data-town-street].wait {
   opacity: 0.45;
@@ -607,8 +668,8 @@ summary {
   overflow-x: auto;
   scrollbar-width: none;
   max-width: calc(var(--w) + var(--side) * 2);
-  margin: 20px auto 0;
-  padding: 0 var(--side);
+  margin: 14px auto -6px;
+  padding: 6px var(--side);
 }
 .kinds a {
   flex: none;
@@ -1215,7 +1276,12 @@ small {
   font-size: 16px;
   line-height: var(--press);
 }
+/* 동네 이름이 세로로도 줄을 맞추게 같은 너비의 칸에 놓는다 */
 .towns dd {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+}
+.towns .by-kind dd {
   display: flex;
   flex-wrap: wrap;
   gap: 0 20px;
@@ -1431,13 +1497,23 @@ table.list .yr i {
 .page {
   padding-top: 8px;
 }
-.kick {
+/* 이름 아래 적는 동네, 업종, 허가 연도와 이름 위에 적는 보낸 사람 */
+.about,
+.sender {
   color: var(--sub);
   font-size: var(--t4);
+}
+.about {
+  margin-top: 8px;
+}
+.sender {
   margin-bottom: 4px;
 }
 .name h1 {
   font-size: clamp(28px, 7.7vw, 48px);
+}
+.name .about + .lead {
+  margin-top: 4px;
 }
 .name .lead {
   margin-top: 8px;
@@ -1535,10 +1611,15 @@ label.t {
 }
 /* 고른 문구는 리본이 된다. 색이 바뀌어도 너비는 그대로다 */
 .picks button[aria-pressed="true"] {
-  background: var(--ribbon);
+  --notch: 9px;
+  position: relative;
+  isolation: isolate;
+  background: none;
   border-color: transparent;
-  clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%, 9px 50%);
   color: var(--wine);
+}
+.picks button[aria-pressed="true"]::before {
+  inset: -1px;
 }
 input[type="text"],
 select {
@@ -1554,20 +1635,21 @@ select {
   background: #fff;
   color: var(--ink);
 }
+select {
+  appearance: none;
+  padding-right: 44px;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23161514' stroke-width='1.6'%3E%3Cpath d='m1 1 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 16px center;
+  cursor: pointer;
+}
 input::placeholder {
   color: #77726a;
   font-weight: 400;
 }
 .tape {
+  --notch: 13px;
   position: relative;
+  isolation: isolate;
   display: block;
-}
-.tape::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--ribbon);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 13px) 50%, 100% 100%, 0 100%, 13px 50%);
 }
 .tape input[type="text"] {
   position: relative;
@@ -1593,8 +1675,8 @@ input::placeholder {
   outline: 0;
 }
 .tape:focus-within {
-  outline: 3px solid #2d6cdf;
-  outline-offset: 2px;
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
 }
 .warn {
   color: #a4152c;
@@ -2074,6 +2156,9 @@ footer {
   line-height: 1.75;
   color: var(--sub);
 }
+footer p {
+  max-width: 54em;
+}
 footer p + p {
   margin-top: 8px;
 }
@@ -2150,10 +2235,12 @@ footer a {
   .src {
     font-size: 14px;
   }
+  /* 첫 가게는 글줄에 맞추고 마지막으로 보이는 가게는 창 끝에서 잘린다 */
   .street {
+    --edge: max(var(--side), calc((100% - var(--w)) / 2));
     gap: 20px;
-    max-width: calc(var(--w) + 64px);
-    margin: 0 auto;
+    padding-inline: var(--edge);
+    scroll-padding-left: var(--edge);
   }
   .shop {
     flex-basis: calc((100% - 124px) / 4);
@@ -2281,6 +2368,9 @@ footer a {
     border-radius: 4px;
     padding-bottom: 32px;
   }
+  .towns dd {
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  }
   .years {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -2288,6 +2378,9 @@ footer a {
   }
   .years .row {
     grid-template-columns: 5em minmax(8em, auto) minmax(0, 1fr);
+  }
+  .years:not(.stars) li {
+    align-items: baseline;
   }
   .years span {
     grid-column: 3;

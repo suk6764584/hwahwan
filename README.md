@@ -14,9 +14,9 @@
 
 AI 추천에 이름이 처음 나온 일을 축하 화환으로 만들어 가게에 보냅니다. 순위표는 없습니다.
 
-- **계산대에 세우면 나타나는 화환.** 휴대폰을 똑바로 세우면 기울기 센서가 알아채고 화환이 나타나면서 가게 이름을 부릅니다. 링크로 보내면 사장님 휴대폰에서 자기 가게 간판 아래에 화환이 서 있습니다. ([`site/static/app.js:1050`](site/static/app.js#L1050) `tilt`)
+- **계산대에 세우면 나타나는 화환.** 휴대폰을 똑바로 세우면 기울기 센서가 알아채고 화환이 나타나면서 가게 이름을 부릅니다. 링크로 보내면 사장님 휴대폰에서 자기 가게 간판 아래에 화환이 서 있습니다. ([`site/static/app.js:1055`](site/static/app.js#L1055) `tilt`)
 - **진짜 가게 앞에 세워 찍는 사진.** 카메라로 가게를 비추면 간판 아래에 화환이 섭니다. 끌어서 문 옆에 놓고 찍으면 사진이 됩니다. 화환이 설 자리의 밝기를 재서 저녁에는 화환도 같이 어두워집니다. ([`site/static/snap.js:86`](site/static/snap.js#L86) `light`)
-- **다음 주에 시드는 꽃.** AI가 그 가게를 또 추천하면 보낸 화환이 그대로 있고 추천에서 빼면 꽃이 시듭니다. ([`site/build.py:321`](site/build.py#L321) `gone`)
+- **다음 주에 시드는 꽃.** AI가 그 가게를 또 추천하면 보낸 화환이 그대로 있고 추천에서 빼면 꽃이 시듭니다. ([`site/build.py:335`](site/build.py#L335) `gone`)
 
 ![첫 화면의 가게 앞 사진, 낮에 카메라로 비춘 화면, 찍은 사진, 저녁에 비춘 화면. 제미나이로 만든 가게 사진을 카메라에 비췄다](docs/camera.jpg)
 
@@ -100,7 +100,7 @@ on:
 
 | 위에서 | 가게 쪽 |
 |---|---|
-| 86px | 「가미분식에 화환 보내기」 |
+| 56px | 「가미분식에 화환 보내기」. 아래에 동네, 업종, 허가 연도 |
 | 206px | 간판과 화환. 오른쪽 아래에 카메라를 켜는 단추 |
 | 727px | 리본 문구 고르기, 높이 48px |
 | 787px | 「화환 보내기」와 「바로 보여주기」. 839px에서 끝나 한 화면에 다 들어옵니다 |
@@ -121,7 +121,7 @@ on:
 }
 ```
 
-휴대폰에서는 가게와 문구를 옆으로 넘겨 고르고, 내리면 화환이 위에 붙고 보내기 단추가 엄지 자리에 붙습니다. 너비 900px부터는 두 단입니다. 첫 화면에 가게 4곳이 나란히 서고 가게 쪽에서는 왼쪽에 세운 화환을 보면서 오른쪽에서 문구를 고릅니다.
+휴대폰에서는 가게와 문구를 옆으로 넘겨 고르고, 내리면 화환이 위에 붙고 보내기 단추가 엄지 자리에 붙습니다. 너비 900px부터는 두 단입니다. 첫 화면에 가게 4곳이 나란히 서고 다음 가게는 창 끝에 걸쳐 보입니다. 가게 쪽에서는 왼쪽에 세운 화환을 보면서 오른쪽에서 문구를 고릅니다.
 
 ```css
 /* site/static/style.css  휴대폰 */
@@ -140,13 +140,13 @@ on:
 }
 ```
 
-[`tests/test_browser.py`](tests/test_browser.py)가 너비 320, 360, 375, 390, 412, 768, 1440px에서 옆으로 넘침 0px, 누르는 칸 44px 이상, 입력 글자 17px 이상인지 잽니다. 누른 단추에 색이 남지 않게 하고 아이폰 아래 여백도 비웠습니다.
+[`tests/test_browser.py`](tests/test_browser.py)가 너비 320, 360, 375, 390, 412, 768, 1440px에서 옆으로 넘침 0px, 누르는 칸 44px 이상, 입력 글자 17px 이상인지 잽니다. 누른 단추에 색이 남지 않게 하고 아이폰 아래 여백도 비웠습니다. 키보드로 옮겨 다니면 리본 모양 단추에도 테두리가 온전히 보입니다. 문단 끝에 낱말 하나만 남거나 「12월 27일」이 두 줄로 갈라지지 않습니다.
 
 보이는 가게의 그림만 먼저 받고 나머지는 화면이 뜬 뒤에 받습니다. 배포한 주소를 Lighthouse 휴대폰 기준으로 4번씩 쟀더니 가장 큰 그림이 첫 화면은 1.8~2.6초, 가게 쪽은 1.9~2.7초에 떴습니다. 접근성과 검색은 잴 때마다 100점이었습니다.
 
 ## 주소마다 제목, 설명, 공유 그림
 
-모두 미리 만들어 둔 HTML입니다. 쪽마다 [`site/build.py:134`](site/build.py#L134) `write`에 제목, 설명, 공유 그림을 따로 넘깁니다.
+모두 미리 만들어 둔 HTML입니다. 쪽마다 [`site/build.py:148`](site/build.py#L148) `write`에 제목, 설명, 공유 그림을 따로 넘깁니다.
 
 ```python
 # site/build.py  가게 쪽(shop_page)과 질문 쪽(question_page)
@@ -173,11 +173,11 @@ self.write("list.html", f"q/{s['leaf']}--{s['region']}/", title=f"{s['q']}: 이�
 
 | 갈래 | 만드는 곳 | 예 | 제목 |
 |---|---|---|---|
-| 가게 4,196쪽 | [`site/build.py:357`](site/build.py#L357) `shop_page` | [/w/0a448707/](https://suk6764584.github.io/hwahwan/w/0a448707/) | 가미분식 사장님, 화환 왔습니다 (신촌 식당) |
-| 백년가게 466쪽 | [`site/build.py:269`](site/build.py#L269) `star_page` | [/b/3e7279ce/](https://suk6764584.github.io/hwahwan/b/3e7279ce/) | 깜상네, AI 추천에 없는 백년가게 (인천 식당) |
-| 질문 431쪽 | [`site/build.py:479`](site/build.py#L479) `question_page` | [/q/places-dining--seoul-seodaemun/](https://suk6764584.github.io/hwahwan/q/places-dining--seoul-seodaemun/) | 신촌 맛집 추천해 줘: 이번 주 새로 나온 가게 4곳 |
-| 동네 75쪽 | [`site/build.py:451`](site/build.py#L451) `town_pages` | [/r/seoul-seodaemun/](https://suk6764584.github.io/hwahwan/r/seoul-seodaemun/) | 신촌에서 AI가 새로 추천한 가게 7곳 |
-| 업종 8쪽 | [`site/build.py:489`](site/build.py#L489) `kind_pages` | [/c/places-cafes/](https://suk6764584.github.io/hwahwan/c/places-cafes/) | 이번 주 AI가 새로 추천한 카페와 빵집 221곳 |
+| 가게 4,196쪽 | [`site/build.py:371`](site/build.py#L371) `shop_page` | [/w/0a448707/](https://suk6764584.github.io/hwahwan/w/0a448707/) | 가미분식 사장님, 화환 왔습니다 (신촌 식당) |
+| 백년가게 466쪽 | [`site/build.py:283`](site/build.py#L283) `star_page` | [/b/3e7279ce/](https://suk6764584.github.io/hwahwan/b/3e7279ce/) | 깜상네, AI 추천에 없는 백년가게 (인천 식당) |
+| 질문 431쪽 | [`site/build.py:493`](site/build.py#L493) `question_page` | [/q/places-dining--seoul-seodaemun/](https://suk6764584.github.io/hwahwan/q/places-dining--seoul-seodaemun/) | 신촌 맛집 추천해 줘: 이번 주 새로 나온 가게 4곳 |
+| 동네 75쪽 | [`site/build.py:465`](site/build.py#L465) `town_pages` | [/r/seoul-seodaemun/](https://suk6764584.github.io/hwahwan/r/seoul-seodaemun/) | 신촌에서 AI가 새로 추천한 가게 7곳 |
+| 업종 8쪽 | [`site/build.py:503`](site/build.py#L503) `kind_pages` | [/c/places-cafes/](https://suk6764584.github.io/hwahwan/c/places-cafes/) | 이번 주 AI가 새로 추천한 카페와 빵집 221곳 |
 
 배포할 때마다 [`tests/deployed.py`](tests/deployed.py)가 갈래마다 몇 쪽씩 열어 제목, 설명, 공유 그림, 출처가 있는지 보고 하나라도 빠지면 실패로 끝납니다. 2027년 1월 1일 [실행 기록](https://github.com/suk6764584/hwahwan/actions/runs/52997781147)에서 갈래마다 하나씩 옮기면 이렇습니다.
 
@@ -199,7 +199,7 @@ self.write("list.html", f"q/{s['leaf']}--{s['region']}/", title=f"{s['q']}: 이�
 | 인터넷이 끊김 | 「인터넷이 끊겨서…」. 이어지면 스스로 다시 찾습니다 | [`site/static/app.js:156`](site/static/app.js#L156) `finder` |
 | 찾는 이름이 없음 | 「명단에 없는 이름이에요」와 직접 만들기 | [`site/static/app.js:156`](site/static/app.js#L156) `finder` |
 | 화면 동작 파일을 못 받음 | 한 번 더 받고, 그래도 안 되면 「단추를 불러오지 못했어요」와 새로 고치기 | [`site/templates/base.html:63`](site/templates/base.html#L63) `retry` |
-| 카메라 준비가 0.9초 넘게 늦음 | 「카메라를 준비하고 있어요」 | [`site/static/app.js:1127`](site/static/app.js#L1127) `aim` |
+| 카메라 준비가 0.9초 넘게 늦음 | 「카메라를 준비하고 있어요」 | [`site/static/app.js:1132`](site/static/app.js#L1132) `aim` |
 | 카메라가 없거나 막힘 | 「카메라를 켤 수 없어요」와 찍어 둔 사진 고르기 | [`site/static/snap.js:132`](site/static/snap.js#L132) `camera` |
 | API 하루 한도로 일부만 받은 주 | 「질문 476개 중 300개까지 받았어요」 | [`pipeline/genrank.py:41`](pipeline/genrank.py#L41) `get` |
 | 새 측정이 늦음 | 「이번 주 업데이트가 늦어지고 있어요」 | [`site/static/app.js:289`](site/static/app.js#L289) `lateWeek` |

@@ -222,6 +222,32 @@ class Phone(Chrome):
         self.assertGreaterEqual(min(over[:2]), 0, over)
         self.assertLessEqual(over[2], 0, over)
 
+    def test_focus_ring_is_never_cut_off(self):
+        """자판으로 옮겨 다닐 때 리본 모양 단추에서도 초점 테두리가 보인다. clip-path 로 자른 단추는 테두리도 같이 잘린다."""
+        cut = "() => [...document.querySelectorAll('a, button, input, select, summary')].filter(e => getComputedStyle(e).clipPath !== 'none').map(e => e.outerHTML.slice(0, 90))"
+        for path in ("", "mine/", self.page_of("보기반점")):
+            self.assertEqual(self.open(path).evaluate(cut), [], path)
+        self.tab.focus(".picks [aria-pressed=true]")
+        self.tab.keyboard.press("Tab")
+        self.tab.keyboard.press("Shift+Tab")
+        ring = self.tab.evaluate("() => { const e = document.activeElement, s = getComputedStyle(e); return [e.ariaPressed, s.outlineStyle, parseFloat(s.outlineWidth)] }")
+        self.assertEqual(ring, ["true", "solid", 2])
+
+    def test_shops_run_to_the_edge_of_a_wide_window(self):
+        """넓은 화면에서 첫 가게는 제목과 나란히 서고 마지막 가게는 창 끝에서 잘린다. 넘길 것이 없는 쪽의 단추는 꺼진다."""
+        desk = phone(self.browser, 1440, 900)
+        self.addCleanup(desk.close)
+        t = desk.new_page()
+        t.goto(self.base)
+        gaps = "() => { const row = document.querySelector('.street').getBoundingClientRect(), left = s => document.querySelector(s).getBoundingClientRect().left; return [document.documentElement.clientWidth - row.right, left('.shop') - left('h1')].map(Math.round) }"
+        self.assertEqual(t.evaluate(gaps), [0, 0])
+        shops, off = t.locator(".street .shop").count(), lambda: t.eval_on_selector_all(".turn .btn", "e => e.map(x => x.ariaDisabled)")
+        self.assertGreater(shops, 4)
+        self.assertEqual((t.inner_text("[data-count]"), off()), (f"1~4 / {shops}", ["true", "false"]))
+        t.click("[data-next]")
+        t.wait_for_function("document.querySelector('[data-next]').ariaDisabled === 'true'")
+        self.assertEqual((t.inner_text("[data-count]"), off()), (f"{shops - 3}~{shops} / {shops}", ["false", "true"]))
+
     def test_wreath_sits_on_the_phone_in_the_picture(self):
         """계산대와 가게 앞 사진 속 휴대폰의 빈 화면(293~571, 293~899 / 864×1152)에 화면이 딱 맞게 얹힌다."""
         for w in (320, 390, 820, 1440):

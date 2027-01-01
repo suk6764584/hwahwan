@@ -415,19 +415,24 @@ async function sentStrip(strip) {
 function slides(bar) {
   const row = bar.previousElementSibling,
     items = [...row.children],
-    step = () => (items[1] ? items[1].offsetLeft - items[0].offsetLeft : row.clientWidth);
+    prev = $("[data-prev]", bar),
+    next = $("[data-next]", bar),
+    step = () => (items[1] ? items[1].offsetLeft - items[0].offsetLeft : row.clientWidth),
+    seen = () => Math.max(1, Math.floor((row.clientWidth - items[0].offsetLeft + row.offsetLeft) / step())); // 온전히 보이는 가게 수
   const show = () => {
-    $("[data-count]", bar).textContent =
-      `${Math.min(items.length, Math.round(row.scrollLeft / step()) + 1)} / ${items.length}`;
+    const first = Math.min(items.length, Math.round(row.scrollLeft / step()) + 1),
+      last = Math.min(items.length, first + seen() - 1);
+    $("[data-count]", bar).textContent = `${first < last ? `${first}~${last}` : first} / ${items.length}`;
+    prev.setAttribute("aria-disabled", row.scrollLeft < 8); // disabled 로 막으면 자판 초점이 사라진다
+    next.setAttribute("aria-disabled", row.scrollLeft + row.clientWidth > row.scrollWidth - 8);
   };
-  const go = (d) => {
-    const by = Math.max(1, Math.floor(row.clientWidth / step())) * step(),
-      end = row.scrollLeft + row.clientWidth > row.scrollWidth - 8;
-    row.scrollTo({ left: d > 0 && end ? 0 : row.scrollLeft + d * by, behavior: "smooth" });
+  const go = (b, d) => {
+    if (b.getAttribute("aria-disabled") !== "true") row.scrollBy({ left: d * seen() * step(), behavior: "smooth" });
   };
-  $("[data-prev]", bar).addEventListener("click", () => go(-1));
-  $("[data-next]", bar).addEventListener("click", () => go(1));
+  prev.addEventListener("click", () => go(prev, -1));
+  next.addEventListener("click", () => go(next, 1));
   row.addEventListener("scroll", show, { passive: true });
+  addEventListener("resize", show);
   show();
 }
 

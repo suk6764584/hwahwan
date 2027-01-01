@@ -1,6 +1,6 @@
 {# 백년가게 한 곳. 추천에 나온 적이 없으면 들꽃, 있으면 그 AI의 꽃 #}
 {% extends "shop.html" %}
-{% block give %}<p class="kick">{{ about(s) }}, 백년가게</p><h1>{{ s.name }}에 <span class="nb">화환 보내기</span></h1><p class="lead">최근 4주 <a href="{{ gen }}/q/{{ asks[0][0] }}">GenRank.com 답변 {{ looked }}개</a>에{% if not s.month %} 한 번도 안 나왔어요. 그래서 들꽃이에요.{% elif s.now %}서 {{ who(s.month) }} 추천한 가게예요.{% else %}서 {{ who(s.month) }} 추천했는데 이번 주에는 빠졌어요.{% endif %}</p>{% endblock %}
+{% block give %}<h1>{{ s.name }}에 <span class="nb">화환 보내기</span></h1><p class="about">{{ about(s) }}, 백년가게</p><p class="lead">최근 4주 <a href="{{ gen }}/q/{{ asks[0][0] }}">GenRank.com 답변 {{ looked }}개</a>에{% if not s.month %} 한 번도 안 나왔어요. 그래서 들꽃이에요.{% elif s.now %}서 {{ who(s.month) }} 추천한 가게예요.{% else %}서 {{ who(s.month) }} 추천했는데 이번 주에는 빠졌어요.{% endif %}</p>{% endblock %}
 {% block view %}{{ star_picture(s, "a") }}{% endblock %}
 {% block look %}찾아본 결과 보기{% endblock %}
 {% block told %}

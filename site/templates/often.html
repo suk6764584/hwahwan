@@ -1,6 +1,6 @@
 {# 네 주 동안 가장 많이 나온 가게 한 곳. 빠진 횟수만큼만 시든 꽃이 꽂혀 있다 #}
 {% extends "shop.html" %}
-{% block give %}<p class="kick">{{ about(s) }}</p><h1>{{ s.name }}에 <span class="nb">화환 보내기</span></h1><p class="lead">4주 <a href="{{ ask(s) }}">GenRank.com 답변 {{ s.asked }}개</a>{% if s.missed %} 중 {{ s.hits }}개에 나왔어요. {{ missed_when(s) | join(", ") | replace("에서 빠짐", "만 빠졌어요") | replace("에서 한 번 빠짐", "에서 한 번 빠졌어요") }}.{% else %}에 빠짐없이 나왔어요. 개근상 받을 가게예요.{% endif %}</p>{% endblock %}
+{% block give %}<h1>{{ s.name }}에 <span class="nb">화환 보내기</span></h1><p class="about">{{ about(s) }}</p><p class="lead">4주 <a href="{{ ask(s) }}">GenRank.com 답변 {{ s.asked }}개</a>{% if s.missed %} 중 {{ s.hits }}개에 나왔어요. {{ missed_when(s) | join(", ") | replace("에서 빠짐", "만 빠졌어요") | replace("에서 한 번 빠짐", "에서 한 번 빠졌어요") }}.{% else %}에 빠짐없이 나왔어요. 개근상 받을 가게예요.{% endif %}</p>{% endblock %}
 {% block told %}
 <section id="said">
 <h2>4주 동안 나온 날</h2>

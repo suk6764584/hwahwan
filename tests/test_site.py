@@ -360,6 +360,15 @@ class Site(unittest.TestCase):
             self.assertNotIn("불러오지 못했어요", words, n)
             self.assertNotRegex(words, r"onerror=", n)
 
+    def test_dates_stay_on_one_line(self):
+        """본문에서는 「12월」과 「27일」 사이가 안 끊기는 빈칸이다. 링크 미리보기에 쓰는 머리와 스크립트가 읽는 자료는 보통 빈칸 그대로다."""
+        home = (self.out / "index.html").read_text(encoding="utf-8")
+        head, body = home.split("<body>")
+        words = re.sub(r"<(script|svg|dt)\b.*?</\1>", "", body, flags=re.S)
+        self.assertIn("12월\u00a027일", words)
+        self.assertNotRegex(re.sub(r"<[^>]*>", "|", words), r"\d월 \d+일")
+        self.assertNotIn("\u00a0", head + "".join(re.findall(r'<script type="application/json".*?</script>', body, re.S)))
+
     def test_decades_add_up(self):
         """십 년씩 묶은 목록은 중간에 끊지 않는다. 적어 둔 숫자와 줄 수가 같고, 업종 쪽에는 허가 연도를 아는 가게가 모두 있다."""
         week = json.loads((ROOT / "tests" / "sample" / "week.json").read_text(encoding="utf-8"))

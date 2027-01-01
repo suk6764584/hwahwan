@@ -28,7 +28,7 @@
 
 {% macro turn(shops) -%}
 {% if shops | length > 1 %}
-<div class="wrap turn"><span class="note" data-count>1 / {{ shops | length }}</span><span><button type="button" class="btn" data-prev>이전</button> <button type="button" class="btn" data-next>다음</button></span></div>
+<div class="wrap turn"><span class="note" data-count>1 / {{ shops | length }}</span><span><button type="button" class="btn" data-prev aria-disabled="true">이전</button> <button type="button" class="btn" data-next>다음</button></span></div>
 {% endif %}
 {%- endmacro %}
 
@@ -56,7 +56,7 @@
 {% for s in shops %}
 <article class="shop">
 <h3>{{ s.name }}</h3>
-<p>{{ about(s) }}<br><a href="{{ gen }}/q/{{ star_asks(s)[0][0] }}">GenRank.com 답변 {{ star_looked(s) }}개</a>에 없음, {{ span(week) }}</p>
+<p>{{ about(s) }}<br><a href="{{ gen }}/q/{{ star_asks(s)[0][0] }}">GenRank.com 답변 {{ star_looked(s) }}개</a>에 없음, <span class="nb">{{ span(week) }}</span></p>
 <a class="btn" href="{{ star_link(s) }}">화환 보내기</a>
 <p class="say">{{ star_says(s)[1] }}</p>
 <a class="pic" href="{{ star_link(s) }}" tabindex="-1" aria-hidden="true">{% set pic = small(star_picture(s, tag ~ loop.index0)) %}{{ pic if loop.first else later(pic) }}</a>
@@ -120,7 +120,7 @@
 {% for sido, places in towns_by_sido %}
 <dl><dt>{{ sido }}</dt><dd>{% for t in places %}<a href="{{ root }}r/{{ t.key }}/" data-town="{{ t.key }}">{{ t.name }}<small>{{ t.count }}</small></a>{% endfor %}</dd></dl>
 {% endfor %}
-{% if kinds %}<dl><dt>업종</dt><dd>{% for k in kinds_now %}<a href="{{ root }}c/{{ k.key }}/">{{ k.name }}<small>{{ k.count }}</small></a>{% endfor %}</dd></dl>{% endif %}
+{% if kinds %}<dl class="by-kind"><dt>업종</dt><dd>{% for k in kinds_now %}<a href="{{ root }}c/{{ k.key }}/">{{ k.name }}<small>{{ k.count }}</small></a>{% endfor %}</dd></dl>{% endif %}
 </div>
 {%- endmacro %}
 

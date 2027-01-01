@@ -4,8 +4,8 @@
 {% block main %}
 <div class="wrap page" data-page>
 <div class="name">
-<div class="give">{% block give %}<p class="kick">{{ about(s) }}</p><h1>{{ s.name }}에 <span class="nb">화환 보내기</span></h1><p class="lead"><a href="{{ ask(s) }}">GenRank.com {{ day(of) }} 답변</a>에서 {{ who(callers(s)) }} 처음 추천했어요. {% if after(s) and not after(s)[-1][1] %}{{ day(after(s)[-1][0]) }}에는 빠져서 꽃이 시들었어요.{% else %}<span class="wide">사장님은 아직 모르실 거예요.</span>{% endif %}</p>{% endblock %}</div>
-<div class="got"><p class="kick"><b data-from></b> 님이 보냈어요</p><h1>{{ s.name }} 사장님,<br>화환 왔습니다</h1><p class="lead">{{ hello }}</p></div>
+<div class="give">{% block give %}<h1>{{ s.name }}에 <span class="nb">화환 보내기</span></h1><p class="about">{{ about(s) }}</p><p class="lead"><a href="{{ ask(s) }}">GenRank.com {{ day(of) }} 답변</a>에서 {{ who(callers(s)) }} 처음 추천했어요. {% if after(s) and not after(s)[-1][1] %}{{ day(after(s)[-1][0]) }}에는 빠져서 꽃이 시들었어요.{% else %}<span class="wide">사장님은 아직 모르실 거예요.</span>{% endif %}</p>{% endblock %}</div>
+<div class="got"><p class="sender"><b data-from></b> 님이 보냈어요</p><h1>{{ s.name }} 사장님,<br>화환 왔습니다</h1><p class="lead">{{ hello }}</p></div>
 </div>
 <div class="desk">
 <div class="view">{% block view %}{{ picture(s, of, "a") }}{% endblock %}{{ p.on_picture() }}</div>
