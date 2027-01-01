@@ -73,9 +73,9 @@ def shop(s: dict, code: str, town: dict, line: str, drawn: bool) -> dict:
 
 ## 휴대폰 화면
 
-꽃집에서 화환을 고를 때처럼 가게를 고르고 문구를 적어 보내는 순서입니다. 390×844 휴대폰에서 첫 화면과 가게 쪽 모두 보내기 단추까지 한 화면에 들어옵니다.
+꽃집에서 화환을 고를 때처럼 가게를 고르고 문구를 적어 보내는 순서입니다. 390×844 휴대폰에서 첫 화면과 가게 쪽 모두 보내기 단추까지 한 화면에 들어옵니다. 자리는 화면 맨 위에서 잰 값입니다.
 
-| 위에서 | 첫 화면 | 위에서 | 가게 쪽 |
+| 자리 | 첫 화면 | 자리 | 가게 쪽 |
 |---|---|---|---|
 | 104px | 제목 「AI 추천에 처음 뜬 동네 가게에 화환 보내기」, 송명 30px | 56px | 「가미분식에 화환 보내기」, 아래에 동네와 허가 연도 |
 | 259px | 동네와 가게 이름으로 찾는 칸, 높이 54px | 206px | 간판과 화환. 오른쪽 아래에 카메라를 켜는 단추 |
@@ -94,18 +94,21 @@ def shop(s: dict, code: str, town: dict, line: str, drawn: bool) -> dict:
   --t3: 17px;       /* 본문, Pretendard */
   --press: 44px;    /* 누르는 칸의 가장 낮은 높이 */
 }
-.street { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; }  /* 가게를 옆으로 넘긴다 */
-.shop { flex: 0 0 clamp(264px, 68vw, 340px); }         /* 다음 가게가 조금 보이는 너비 */
+/* 가게를 옆으로 넘긴다. 다음 가게가 조금 보이는 너비 */
+.street { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; }
+.shop { flex: 0 0 clamp(264px, 68vw, 340px); }
 @media (min-width: 900px) {
   .shop { flex-basis: calc((100% - 124px) / 4); }      /* 넓은 화면에서는 가게 4곳을 나란히 */
 }
 /* site/static/style.css  가게 쪽 */
 @media (max-width: 899px) {
-  .desk .view { position: sticky; top: -26vw; }        /* 문구를 고르는 동안 화환이 위에 붙어 있다 */
-  .is-up .bar { position: fixed; bottom: 0; padding: 10px var(--side) calc(10px + env(safe-area-inset-bottom)); }  /* 보내기 단추는 엄지 자리에 */
+  /* 문구를 고르는 동안 화환은 위에, 보내기 단추는 엄지 자리에 붙어 있다 */
+  .desk .view { position: sticky; top: -26vw; }
+  .is-up .bar { position: fixed; bottom: 0; padding: 10px var(--side) calc(10px + env(safe-area-inset-bottom)); }
 }
 @media (min-width: 900px) {
-  .page { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 0 64px; }  /* 왼쪽에 화환, 오른쪽에 문구 */
+  /* 왼쪽에 화환, 오른쪽에 문구 */
+  .page { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 0 64px; }
 }
 ```
 
@@ -113,7 +116,7 @@ def shop(s: dict, code: str, town: dict, line: str, drawn: bool) -> dict:
 
 [`tests/test_browser.py`](tests/test_browser.py)가 너비 320, 360, 375, 390, 412, 768, 1440px에서 옆으로 넘침 0px, 누르는 칸 44px 이상, 입력 글자 17px 이상인지 잽니다. 누른 단추에 색이 남지 않고 키보드로 옮겨 다니면 리본 모양 단추에도 테두리가 온전히 보입니다. 문단 끝에 낱말 하나만 남거나 「12월 27일」이 두 줄로 갈라지지 않습니다.
 
-보이는 가게의 그림만 먼저 받고 나머지는 화면이 뜬 뒤에 받습니다. 배포한 주소를 Lighthouse 휴대폰 기준으로 4번씩 쟀더니 가장 큰 그림이 첫 화면은 1.9~2.8초, 가게 쪽은 2.1~2.7초에 떴습니다. 접근성과 검색은 잴 때마다 100점이었습니다.
+보이는 가게의 그림만 먼저 받고 나머지는 화면이 뜬 뒤에 받습니다. 배포한 주소를 Lighthouse 휴대폰 기준으로 4번씩 쟀더니 가장 큰 그림이 첫 화면은 1.9초에서 2.8초, 가게 쪽은 2.1초에서 2.7초 사이에 떴습니다. 접근성과 검색은 잴 때마다 100점이었습니다.
 
 ## 늦거나 안 될 때
 

@@ -1,6 +1,6 @@
 """설명서에 적은 파일과 줄 번호가 실제 코드와 맞는지 본다. 코드를 고쳐 줄이 밀렸으면 python tests/test_readme.py --fix 로 맞춘다."""
 
-import re, sys, unittest
+import re, sys, unicodedata, unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,6 +39,15 @@ class Readme(unittest.TestCase):
             lines = [line for line in shown.splitlines() if line]
             for a, b in zip(lines, lines[1:]):
                 self.assertIn(a + "\n" if name.endswith(".html") else f"{a}\n{b}\n", real, name)
+
+    def test_looks_right_on_github(self):
+        """한 문단에 ~ 가 둘이면 깃허브가 그 사이에 취소선을 긋는다. 코드 줄이 길면 오른쪽이 잘린다(한글은 두 칸)."""
+        text = README.read_text(encoding="utf-8")
+        for part in re.sub(r"```.*?```|`[^`\n]*`|\([^()\s]*\)", "", text, flags=re.S).split("\n"):
+            self.assertLess(part.count("~"), 2, part[:80])
+        for block in re.findall(r"```\w+\n(.*?)```", text, re.S):
+            for line in block.splitlines():
+                self.assertLessEqual(sum(1 + (unicodedata.east_asian_width(c) in "WF") for c in line), 114, line)
 
     def test_files_and_pictures_exist(self):
         for link in re.findall(r"\]\(((?!https?:|\.\./)[^)#]+)", README.read_text(encoding="utf-8")):
