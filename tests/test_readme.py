@@ -24,11 +24,21 @@ class Readme(unittest.TestCase):
             self.assertIn(int(line), lines_of(path, name), f"{path} 의 {name}")
 
     def test_styles_are_copied_as_they_are(self):
-        """설명서에 옮긴 모양 규칙은 style.css 에 있는 줄과 같아야 한다."""
-        real = re.sub(r"\s+", " ", (ROOT / "site/static/style.css").read_text(encoding="utf-8"))
+        """설명서에 옮긴 모양 규칙은 first.css 와 style.css 에 있는 줄과 같아야 한다."""
+        real = re.sub(r"\s+", " ", "".join((ROOT / "site/static" / n).read_text(encoding="utf-8") for n in ("first.css", "style.css")))
         shown = [d for block in re.findall(r"```css\n(.*?)```", README.read_text(encoding="utf-8"), re.S) for d in re.findall(r"[\w-]+: [^;{}]+;", re.sub(r"/\*.*?\*/", "", block))]
-        self.assertGreater(len(shown), 20)
+        self.assertGreater(len(shown), 15)
         self.assertEqual([d for d in shown if d not in real], [])
+
+    def test_code_is_copied_as_it_is(self):
+        """설명서에 옮긴 파이썬과 HTML 은 첫 줄에 적은 파일에 한 글자도 다르지 않게 있어야 한다(함수의 설명 글만 뺀다)."""
+        found = re.findall(r"```(?:python|html)\n(?:# |<!-- )([\w./]+)(?: -->)?\n(.*?)```", README.read_text(encoding="utf-8"), re.S)
+        self.assertEqual([name for name, _ in found], ["site/heads.py", "site/templates/base.html"])
+        for name, shown in found:
+            real = re.sub(r'\n    """.*?"""(?=\n)', "", (ROOT / name).read_text(encoding="utf-8"), flags=re.S)
+            lines = [line for line in shown.splitlines() if line]
+            for a, b in zip(lines, lines[1:]):
+                self.assertIn(a + "\n" if name.endswith(".html") else f"{a}\n{b}\n", real, name)
 
     def test_files_and_pictures_exist(self):
         for link in re.findall(r"\]\(((?!https?:|\.\./)[^)#]+)", README.read_text(encoding="utf-8")):

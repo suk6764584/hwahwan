@@ -194,6 +194,65 @@ class Phone(Chrome):
             self.assertEqual(ends, sorted(ends), name)
             self.assertLessEqual(max(ends), 844, name)
 
+    def test_send_button_is_on_the_first_screen(self):
+        """첫 화면을 열면 내리지 않아도 첫 가게의 간판, 화환, 이름, 출처와 「화환 보내기」가 다 보인다."""
+        for w, h in ((390, 844), (412, 892), (1440, 900)):
+            c = phone(self.browser, w, h)
+            t = c.new_page()
+            t.goto(self.base)
+            t.evaluate("document.querySelector('.preview').remove()")  # 본보기에만 있는 알림 줄
+            ends = t.evaluate("['.pic', 'h3', 'p a:last-of-type', '.btn'].map(s => document.querySelector('.street .shop ' + s).getBoundingClientRect().bottom)")
+            c.close()
+            self.assertEqual(ends, sorted(ends), w)
+            self.assertLessEqual(ends[-1], h, w)
+
+    SPOTS = "() => ['h1', '.lead', '.go', '.shop .pic', '.shop .say', '.shop h3', '.shop p', '.shop .btn', '.turn'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [s, r.x, r.y, r.width, r.height].map(v => v.toFixed ? +v.toFixed(1) : v) })"
+
+    def test_first_screen_does_not_wait_for_the_stylesheet(self):
+        """첫 화면 모양은 HTML 안에 있다. style.css 가 늦어도 먼저 그려지고, 온 뒤에도 자리가 움직이지 않는다."""
+        for w, h in ((390, 844), (1440, 900)):
+            Quiet.late = {"style.css": 2.5}
+            self.addCleanup(Quiet.late.clear)
+            c = phone(self.browser, w, h)
+            t = c.new_page()
+            t.goto(self.base, wait_until="commit")
+            t.wait_for_function("performance.getEntriesByName('first-contentful-paint').length", timeout=2000)
+            self.assertEqual(t.evaluate("document.styleSheets.length"), 1, "style.css 가 오기 전이어야 한다")
+            t.evaluate("document.fonts.ready")
+            before = t.evaluate(self.SPOTS)
+            t.wait_for_load_state("load")
+            self.assertGreater(t.evaluate("document.styleSheets.length"), 1)
+            self.assertEqual(t.evaluate(self.SPOTS), before)
+            c.close()
+
+    def test_late_fonts_do_not_move_the_first_screen(self):
+        """글꼴이 늦게 와서 글자 모양이 바뀌어도 제목에서 가게 이름까지는 줄 수와 자리가 그대로다."""
+        Quiet.late = {n: 1.5 for n in ("ribbon.woff2", "sign.woff2", "body-400.woff2", "body-700.woff2")}
+        self.addCleanup(Quiet.late.clear)
+        for w, h in ((390, 844), (1440, 900)):
+            c = phone(self.browser, w, h)
+            t = c.new_page()
+            t.goto(self.base, wait_until="commit")
+            t.wait_for_function("performance.getEntriesByName('first-contentful-paint').length", timeout=3000)
+            self.assertFalse(t.evaluate("document.fonts.check('17px body')"), "글꼴이 오기 전이어야 한다")
+            ys = lambda: [[s, y, high] for s, _, y, _, high in t.evaluate(self.SPOTS)[:6]]  # noqa: B023
+            before = ys()
+            t.evaluate("document.fonts.ready.then(() => document.fonts.load('17px body'))")
+            t.wait_for_load_state("load")
+            self.assertTrue(t.evaluate("document.fonts.check('17px body')"))
+            self.assertEqual(ys(), before, w)
+            c.close()
+
+    def test_first_screen_holds_without_the_stylesheet(self):
+        """style.css 를 아예 못 받아도 첫 화면은 제 모양이고 옆으로 넘치지 않는다."""
+        t = self.tab
+        t.goto(self.base)
+        whole = t.evaluate(self.SPOTS)
+        t.route("**/style.css", lambda r: r.abort())
+        t.goto(self.base)
+        self.assertEqual(t.evaluate(self.SPOTS), whole)
+        self.assertLessEqual(t.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+
     def test_long_names_do_not_leave_one_letter_behind(self):
         """목록에서 긴 가게 이름이 한 글자만 다음 줄로 넘어가지 않는다. 지금까지 나온 이름은 띄어쓰기 없이 열 글자가 가장 길다."""
         c = phone(self.browser, 360, 800, fonts=True)

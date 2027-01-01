@@ -4,8 +4,8 @@
 
 화면 글은 templates/ 에, 화환이 선 그림은 scene.py 에 있다. 여기서는 어느 가게를 어느 쪽에 놓을지만 정한다.
 
-가게(w/), 백년가게(b/), 질문(q/), 동네(r/), 업종(c/)마다 주소가 따로 있다. 쪽마다 제목, 설명, 공유 그림을 따로 정해
-Site.write(path, title=, desc=, og=) 로 쓰고, templates/base.html 이 <head> 에 넣는다. 가미분식 쪽(w/0a448707/)이면
+가게(w/), 백년가게(b/), 질문(q/), 동네(r/), 업종(c/)마다 주소가 따로 있다. 쪽마다 다른 제목, 설명, 공유 그림은
+heads.py 가 정하고 Site.write 가 templates/base.html 의 <head> 에 넣는다. 가미분식 쪽(w/0a448707/)이면
   <title>가미분식 사장님, 화환 왔습니다 (신촌 식당)</title>
   <meta name="description" content="12월 27일에 「신촌 맛집 추천해 줘」라고 물었더니 네이버 AI 브리핑이 추천했어요. …">
   <meta property="og:image" content="https://suk6764584.github.io/hwahwan/og/0a448707.jpg">   가미분식 간판과 화환 그림(og.py)
@@ -34,6 +34,7 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined  # noqa: E402
 from markupsafe import Markup, escape  # noqa: E402
 
 import echo  # noqa: E402
+import heads  # noqa: E402
 import names  # noqa: E402
 import scene as sc  # noqa: E402
 from often import standing  # noqa: E402
@@ -46,6 +47,7 @@ STARS = "https://www.data.go.kr/data/15132695/fileData.do"  # 백년가게 명�
 SIDO = "서울 경기 인천 강원 대전 세종 충북 충남 대구 경북 부산 울산 경남 광주 전남 전북 제주".split()
 KIND_NAME = {leaf: "카페와 빵집" if name == "카페" else name for leaf, (name, _, _) in LEAVES.items()}
 MINE_KINDS = ("식당", "카페", "빵집", "미용실", "네일샵", "집")
+FIRST_CSS = (HERE / "static" / "first.css").read_text(encoding="utf-8")  # 첫 화면은 HTML 안에 넣고(templates/home.html), 다른 쪽은 style.css 앞에 붙여 파일 하나로 받는다
 REAL = "s9"  # 가게 앞에서 휴대폰을 든 사진(static/img/front.webp) 속 가게의 앞모습(stores.json)
 
 
@@ -86,6 +88,13 @@ def question_head(question: str) -> Markup:
 def small(svg: str) -> Markup:
     """작게 놓는 가게 그림. 가게 앞과 화환을 작은 판(-c.webp)으로 바꾼다."""
     return Markup(re.sub(r"(static/img/(?:s\d+|w-[a-z-]+))\.webp", r"\1-c.webp", svg))
+
+
+def packed(css: str, static: str) -> Markup:
+    """HTML 의 <style> 에 넣을 모양. 주석과 줄바꿈을 빼고, 글꼴과 그림 주소를 그 쪽에서 본 주소로 바꾼다."""
+    css = re.sub(r"\s+", " ", re.sub(r"/\*.*?\*/", "", css, flags=re.S)).strip()
+    css = re.sub(r"([{;][\w-]+): ", r"\1:", re.sub(r"\s*([{};])\s*", r"\1", css)).replace(";}", "}")
+    return Markup(re.sub(r"url\((?=fonts/|img/)", f"url({static}", css))
 
 
 def later(svg: str) -> Markup:
@@ -228,6 +237,7 @@ class Site:
             lstrip_blocks=True,
         )
         env.globals.update(
+            first_css=packed(FIRST_CSS, f"{self.root}static/"),
             next_day=day(self.monday.isoformat()), root=self.root, base=self.base, gen=GEN, repo=REPO, stars_from=STARS, week=self.week, counted=counted_from(self.now["since"]), preview=self.now.get("preview", False), svg_defs=Markup(sc.defs(self.root)),
             ai=AI, flowers=sc.FLOWERS, day=day, when=when, span=span, years=years, who=who, callers=callers, ask=ask, about=self.about_line, about_link=self.about_link,
             town=self.town, link=self.link, after=self.after, picture=self.picture, small=small, later=later, says=lambda shop, week: ribbon_says(shop, week)[1], star_says=star_says, bloom=lambda ids: Markup("".join(f'<i class="fl {m}"></i>' for a, m in zip(AI, "abcdef") if a in ids)), is_=is_, topic=topic, most=lambda marks: Counter(marks).most_common(1)[0][0], prize=self.prize, stamps=self.stamps, missed_when=missed_when, cited=self.cited, hundred=self.hundred, star_link=self.star_link, star_picture=self.star_picture, star_asks=self.star_asks, star_looked=self.star_looked,
@@ -285,19 +295,16 @@ class Site:
         code, town, (says, first) = self.star_code(shop), self.town(shop), star_says(shop)
         looked, group = self.star_looked(shop), "식당" if shop["kind"] == "식당" else "카페"
         if not shop["month"]:
-            title = f"{shop['name']}, AI 추천에 없는 백년가게"
             line = f"최근 4주 동안 AI한테 {town['name']} 맛집을 물어봤는데 답변 {looked}개에 한 번도 안 나왔어요."
             note = "최근 4주 동안 AI 추천에 없던 백년가게예요."
         elif shop["now"]:
-            title = f"{shop['name']}, AI {len(shop['now'])}개가 추천한 백년가게"
             line = f"{day(self.week)}에 {town['name']} 맛집을 물어봤더니 {who(shop['now'])} 추천했어요."
             note = f"{day(self.week)} {who(shop['now'])} 추천한 백년가게예요."
         else:
-            title = f"{shop['name']}, 이번 주 AI 추천에서 빠진 백년가게"
             line = f"{who(shop['month'])} 추천한 적 있는데 {day(self.week)}에는 빠졌어요."
             note = f"{day(self.week)} AI 추천에서 빠진 백년가게예요."
         self.write(
-            "hundred.html", f"b/{code}/", nav="100", back=(f"{self.root}100/", "백년가게"), title=title, where=f"{town['name']} {shop['kind']}", desc=f"{line} {town['full']}에 있는 백년가게예요.", og=code,
+            "hundred.html", **heads.star(shop, code, town, line), nav="100", back=(f"{self.root}100/", "백년가게"),
             data=dict(page="shop", name=shop["name"], say=first, url=f"{self.base}b/{code}/", at=f"b/{code}", ask=f"{GEN}/q/{self.star_asks(shop)[0][0]}", had=shop["now"], week=self.week, note=note),
             s=shop, says=says, first=first, line=line, hello=line if shop["month"] else "AI 추천에는 아직 없지만 단골은 알고 있어요.", looked=looked, asks=self.star_asks(shop), face=self.face[code], group=group, soils=soil(self.now["reads"], shop["region"], group),
             wreath=Markup(sc.bare(code, shop["month"], "단골 일동", first, gone=[a for a in shop["month"] if a not in shop["now"]], root=self.root)),
@@ -379,7 +386,7 @@ class Site:
             line = asked(shop, week, town["name"], list(dict.fromkeys(topics))) + " 전에는 안 나오던 가게예요."
             page, note = "shop.html", f"{day(week)} {who(callers(shop))} 처음 추천했어요."
         self.write(
-            page, f"w/{code}/", back=self.back_to(shop), title=f"{shop['name']} 사장님, 화환 왔습니다", where=f"{town['name']} {shop['leaf_name']}", desc=f"{line} 단골이 보낸 축하 화환이에요.", og=code if week in self.fresh else "home",
+            page, **heads.shop(shop, code, town, line, week in self.fresh), back=self.back_to(shop),
             data=dict(page="shop", name=shop["name"], say=first, url=f"{self.base}w/{code}/", at=f"w/{code}", ask=ask(shop), had=self.still(shop), week=self.week, note=note),
             s=shop, of=week, same_question=sum(x["region"] == shop["region"] and x["leaf"] == shop["leaf"] for x in self.shops), says=says, first=first, line=line, hello=line, face=self.face[code], group=LEAVES[shop["leaf"]][2], soils=soil(self.now["reads"], shop["region"], LEAVES[shop["leaf"]][2]),
             wreath=Markup(sc.bare(self.seed(shop), callers(shop), "단골 일동", first, gone=self.gone(shop), missed=shop.get("missed"), root=self.root)),
@@ -471,7 +478,7 @@ class Site:
         )  # fmt: skip
         for key in self.count:
             here = by_age([s for s in self.shops if s["region"] == key])
-            town, first = self.town(here[0]), ", ".join(s["name"] for s in here[:5])
+            town = self.town(here[0])
             leaves = [leaf for leaf in LEAVES if any(s["leaf"] == leaf for s in here)]
             asks = [
                 dict(
@@ -483,22 +490,28 @@ class Site:
                 for leaf in leaves
             ]
             self.write(
-                "list.html", f"r/{key}/", nav="now", og=self.code(here[0]), title=f"{town['name']}에서 AI가 새로 추천한 가게 {len(here)}곳", desc=f"{when}에 {town['full']} AI 추천에 처음 나온 가게예요. {first} 등 {len(here)}곳.",
+                "list.html", **heads.town(key, town, here, when, self.code(here[0])), nav="now",
                 h1=f"{town['name']}에서 AI가 새로 추천한 가게", of=self.week,
                 lead=Markup(f'<a href="{GEN}/r/{key}">{when} AI 답변</a>에 {town["name"]} 가게 {len(here)}곳이 처음 나왔어요. 사장님은 아직 모르실 거예요.'),
                 source=dict(what=f"{town['name']} 지수", href=f"{GEN}/r/{key}", weeks=None), shops=here[:24], table=here, asks=asks, rows=[], rows_title="", stars=[s for s in self.hundred["shops"] if key in s["towns"]],
             )  # fmt: skip
-            for a in asks:
-                self.question_page([s for s in here if s["leaf"] == a["leaf"]], town, when)
+        for slug, asked in ({f"{s['leaf']}--{s['region']}": s["q"] for s in self.shops} | self.now["asks"]).items():
+            self.question_page(slug, asked, when)
 
-    def question_page(self, some: list[dict], town: dict, when: str) -> None:
-        s = some[0]
+    def question_page(self, slug: str, asked: str, when: str) -> None:
+        """질문마다 한 쪽. 이번 주에 새로 나온 가게가 없으면 가장 가까운 앞선 주에 처음 나온 가게를 보여 준다."""
+        leaf, region = slug.rsplit("--", 1)
+        by_week = [(w["week"], by_age([s for s in w["shops"] if (s["leaf"], s["region"]) == (leaf, region)])) for w in reversed(self.weeks)]
+        new, (of, some) = by_week[0][1], next((x for x in by_week if x[1]), by_week[0])
+        href, here = f"{GEN}/q/{slug}", dict(leaf=leaf, region=region)
+        if new:
+            lead = f'최근 4주 동안 <a href="{href}">GenRank.com 답변</a>에 {new[0]["names"]}곳이 나왔고, 그중 {when}에 처음 나온 가게는 {len(new)}곳이에요.'
+        else:
+            lead = f'{when} <a href="{href}">GenRank.com 답변</a>에는 새로 나온 가게가 없었어요.' + (f" 아래는 {day(of)}에 처음 나온 가게 {len(some)}곳이에요." if some else "")
         self.write(
-            "list.html", f"q/{s['leaf']}--{s['region']}/", nav="now", back=self.back_to(s), og=self.code(s), title=f"{s['q']}: 이번 주 새로 나온 가게 {len(some)}곳",
-            desc=f"AI한테 「{s['q']}」라고 물었을 때 {when}에 처음 나온 가게예요. {', '.join(x['name'] for x in some[:6])}.",
-            h1=question_head(s["q"]), of=self.week,
-            lead=Markup(f'최근 4주 동안 <a href="{ask(s)}">GenRank.com 답변</a>에 {s["names"]}곳이 나왔고, 그중 {when}에 처음 나온 가게는 {len(some)}곳이에요.'),
-            source=dict(what="답변 전체", href=ask(s), weeks=None), shops=some, table=[], asks=[], rows=[], rows_title="", stars=[],
+            "list.html", **heads.question(slug, asked, new, some, when, self.code(some[0]) if some else "home"), nav="now", back=self.back_to(here),
+            h1=question_head(asked), of=of, lead=Markup(lead),
+            source=dict(what="답변 전체", href=href, weeks=None), shops=some, table=[], asks=[], rows=[], rows_title="", stars=[],
         )  # fmt: skip
 
     def kind_pages(self) -> None:
@@ -508,7 +521,7 @@ class Site:
             if not some:
                 continue
             self.write(
-                "list.html", f"c/{leaf}/", nav="now", og=self.code(some[0]), title=f"이번 주 AI가 새로 추천한 {name} {len(some):,}곳", desc=f"전국 {name} {len(some):,}곳이 {when}에 처음 나왔어요. {', '.join(s['name'] for s in some[:6])} 등.",
+                "list.html", **heads.kind(leaf, name, some, when, self.code(some[0])), nav="now",
                 h1=f"이번 주 AI가 새로 추천한 {name}", of=self.week,
                 lead=Markup(f'<a href="{GEN}/c/{leaf}">{when} AI 답변</a>에 전국 {len({s["region"] for s in some})}개 동네에서 {len(some):,}곳이 처음 나왔어요. 오래된 가게부터 보여 드려요.'),
                 source=dict(what=f"{LEAVES[leaf][0]} 지수", href=f"{GEN}/c/{leaf}", weeks=None), shops=some[:16], table=[], asks=[], rows=by_decade(some), rows_title="영업 허가를 받은 해", stars=[],
@@ -586,7 +599,9 @@ class Site:
         if self.out.exists():
             shutil.rmtree(self.out)
         self.out.mkdir(parents=True)
-        shutil.copytree(HERE / "static", self.out / "static")
+        shutil.copytree(HERE / "static", static := self.out / "static")
+        (static / "first.css").unlink()
+        (static / "style.css").write_text(FIRST_CSS + "\n" + (HERE / "static" / "style.css").read_text(encoding="utf-8"), encoding="utf-8")
         done = set()
         for week in reversed(self.weeks):
             for shop in standing(week):

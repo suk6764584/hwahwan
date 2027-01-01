@@ -5,7 +5,7 @@
 {%- endmacro %}
 
 {# 옆으로 넘기는 가게들. 이름, 추천한 AI, 측정한 날, 그 이름이 나온 GenRank.com 질문 쪽 링크를 그림보다 먼저 적는다.
-   눈에 보이는 차례(그림이 위)는 style.css 의 order 가 정한다 #}
+   눈에 보이는 차례(그림이 위)는 first.css 의 order 가 정한다. 여럿이 추천했으면 꽃으로 보이고 글은 수만 적는다. 글이 네 줄이 되면 첫 화면에서 단추가 밀려난다 #}
 {% macro street(shops, of, tag, heading="가게") -%}
 <h2 class="sr">{{ heading }}</h2>
 <div class="street">
@@ -15,7 +15,7 @@
 <h3>{{ s.name }}</h3>
 <p>{{ about_link(s) }}<br>
 {% if late %}{{ when(late[-1][0]) }}, {{ who(late[-1][1]) ~ " 또 추천" if late[-1][1] else "추천에서 빠짐" }}
-{% else %}{{ bloom(callers(s)) }}{{ who(callers(s), tail=false) }} 추천, {{ when(of) }}
+{% else %}{{ bloom(callers(s)) }}{{ who(callers(s), tail=false) if callers(s) | length == 1 else "AI " ~ callers(s) | length ~ "개" }} 추천, {{ when(of) }}
 {% endif %}<br><a href="{{ ask(s) }}">GenRank.com 「{{ s.q }}」</a></p>
 <a class="btn" href="{{ link(s) }}">화환 보내기</a>
 <p class="say">{{ says(s, of) }}</p>

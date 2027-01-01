@@ -23,7 +23,7 @@
 <link rel="preload" href="{{ root }}static/fonts/ribbon.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{{ root }}static/fonts/body-400.woff2" as="font" type="font/woff2" crossorigin>
 {% block preload %}{% endblock %}
-<link rel="stylesheet" href="{{ root }}static/style.css">
+{% block css %}<link rel="stylesheet" href="{{ root }}static/style.css">{% endblock %}
 {# lost: 못 받은 그림. app.js 의 again() 이 한 번 더 받는다. near: 처음에 안 보이는 그림은 눈앞에 올 때 받는다. 첫 화면이 다 뜨면 나머지도 미리 받아 둔다(데이터를 아끼는 휴대폰은 빼고) #}
 <script>lost=[];addEventListener("error",e=>lost.push(e.target),true);fetchPics=s=>{for(const k of ["href","src"])s&&s.querySelectorAll(`[data-${k}]`).forEach(i=>{i.setAttribute(k,i.dataset[k]);i.removeAttribute("data-"+k)})};near=new IntersectionObserver(l=>l.forEach(e=>{if(e.isIntersecting){near.unobserve(e.target);fetchPics(e.target);fetchPics(e.target.nextElementSibling)}}),{rootMargin:"400px"})</script>
 </head>

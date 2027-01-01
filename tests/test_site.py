@@ -61,6 +61,11 @@ class Site(unittest.TestCase):
         rows, bad = deployed.check(base, read, each=3)
         self.assertEqual(bad, [])
         self.assertEqual({r[0] for r in rows}, {"첫 화면", "가게", "백년가게", "질문", "동네", "업종", "그 밖"})
+        here = base + next(n for n in self.pages if n.startswith("w/")).removesuffix("index.html")
+        rows, bad = deployed.check(base, read, each=1, also=[here, here + "#f=x", base + "w/00000000/", "https://example.com/"])
+        self.assertEqual([r[1] for r in rows].count(here), 1)
+        self.assertIn((base + "w/00000000/", "안 열림"), bad)  # 설명서에 적은 주소가 없어지면 알아챈다
+        self.assertFalse(any("example.com" in r[1] for r in rows))
         for url, change, want in (
             (base + "100/", lambda h: re.sub(r'<meta property="og:image" .*?>', "", h), "공유 그림"),
             (base, lambda h: h.replace("<title>", "<title></title><x>", 1), "제목"),
@@ -406,12 +411,68 @@ class Site(unittest.TestCase):
 
     def test_nothing_stays_dark_after_a_tap(self):
         """손가락으로 누르면 :hover 가 남아 단추가 검게 굳는다. 마우스가 있을 때만 쓰고, 누를 때 번쩍이는 색도 끈다."""
-        css = (ROOT / "site" / "static" / "style.css").read_text(encoding="utf-8")
+        css = (self.out / "static" / "style.css").read_text(encoding="utf-8")
         mouse = css[(i := css.index("@media (hover: hover) and (pointer: fine) {")) : css.index("\n}", i)]
         self.assertEqual(css.count(":hover"), mouse.count(":hover"))
         for want in ("-webkit-tap-highlight-color: transparent", "touch-action: manipulation", "env(safe-area-inset-bottom)"):
             self.assertIn(want, css)
         self.assertIn("viewport-fit=cover", self.pages["index.html"])
+
+    def test_every_question_keeps_its_page(self):
+        """이번 주에 새로 나온 가게가 없는 질문도 쪽이 있어 지난주에 받은 링크가 열린다. 그 쪽에는 앞서 처음 나온 가게를 보여 준다."""
+        sys.path[:0] = [str(ROOT / "site"), str(ROOT / "pipeline")]
+        import build
+
+        weeks = [json.loads((ROOT / "tests" / "sample" / n).read_text(encoding="utf-8")) for n in ("week0.json", "week.json")]
+        weeks[1]["asks"] |= {"places-dining-japanese--seoul-seodaemun": "신촌 일식 맛집 추천해 줘"}  # 한 번도 새 가게가 없던 질문
+        weeks[1]["shops"] = [s for s in weeks[1]["shops"] if s["leaf"] != "places-dining-korean"]  # 이번 주에만 새 가게가 없는 질문
+        with tempfile.TemporaryDirectory() as d:
+            site = build.Site(weeks, Path(d), "https://example.org/hwahwan/")
+            site.town_pages()
+            page = lambda slug: (Path(d) / "q" / slug / "index.html").read_text(encoding="utf-8")
+            for slug in weeks[1]["asks"]:
+                self.assertIn(f"{weeks[1]['asks'][slug]}: 이번 주 새로 나온 가게", page(slug))
+            quiet, never = page("places-dining-korean--seoul-seodaemun"), page("places-dining-japanese--seoul-seodaemun")
+        self.assertIn("<title>신촌 한식 맛집 추천해 줘: 이번 주 새로 나온 가게 없음</title>", quiet)
+        self.assertIn("12월 27일 GenRank.com 답변에는 새로 나온 가게가 없었어요. 아래는 12월 20일에 처음 나온 가게 4곳이에요.", re.sub(r"<[^>]+>", "", quiet).replace("\u00a0", " "))
+        self.assertIn('class="shop"', quiet)
+        self.assertIn("앞서 처음 나온 가게: 지난국밥, ", quiet)
+        self.assertNotIn('class="shop"', never)
+        self.assertNotIn("앞서 처음 나온 가게", never)
+        self.assertIn('<a class="btn main" href="/hwahwan/r/seoul-seodaemun/">신촌 가게 보기</a>', never)
+        self.assertIn('href="https://www.genrank.com/ko-kr/q/places-dining-japanese--seoul-seodaemun"', never)
+
+    def test_heads_say_what_each_page_is(self):
+        """제목, 설명, 공유 그림은 heads.py 한 곳에서 나온다. 갈래가 달라도 주소와 제목이 겹치지 않는다."""
+        sys.path[:0] = [str(ROOT / "site")]
+        import heads
+
+        town, when = dict(name="신촌", full="서울특별시 서대문구"), "12월 27일"
+        s = dict(name="가미분식", leaf="places-dining", region="seoul-seodaemun", leaf_name="식당", kind="식당", q="신촌 맛집 추천해 줘", month=[], now=[])
+        made = [
+            heads.shop(s, "0a448707", town, "12월 27일에 물었더니 추천했어요.", True),
+            heads.star(s, "3e7279ce", town, "한 번도 안 나왔어요."),
+            heads.question("places-dining--seoul-seodaemun", s["q"], [s], [], when, "0a448707"),
+            heads.town("seoul-seodaemun", town, [s], when, "0a448707"),
+            heads.kind("places-dining", "식당", [s], when, "0a448707"),
+        ]
+        for k in ("path", "title", "desc"):
+            self.assertEqual(len({m[k] for m in made}), 5, k)
+        self.assertEqual([m["path"][:2] for m in made], ["w/", "b/", "q/", "r/", "c/"])
+        self.assertTrue(all("가미분식" in m["title"] + m["desc"] for m in made))
+
+    def test_first_screen_styles_are_in_the_html(self):
+        """첫 화면 모양은 첫 HTML 안에 있고, 나머지는 가게 줄 다음에 받는다. 다른 쪽은 머리에서 style.css 하나로 받는다."""
+        home, shop = self.pages["index.html"], next(h for n, h in self.pages.items() if n.startswith("w/"))
+        inside = re.search(r"<style>(.*?)</style>", home, re.S)[1]
+        for want in ("--t1:clamp(28px, 7.7vw, 56px)", ".street{display:flex", "@media (min-width: 900px){", "url(/hwahwan/static/fonts/ribbon.woff2)"):
+            self.assertIn(want, inside)
+        self.assertNotIn("/*", inside)
+        self.assertLess(home.index('class="street"'), home.index('rel="stylesheet"'))
+        self.assertLess(shop.index('rel="stylesheet"'), shop.index("<body"))
+        self.assertNotIn("<style>", shop)
+        css = (self.out / "static" / "style.css").read_text(encoding="utf-8")
+        self.assertLess(css.index(".street {"), css.index(".view {"))  # 다른 쪽이 받는 파일에는 둘이 이어져 있다
 
     def test_each_answer_links_to_its_own_question(self):
         """AI마다 다른 질문에서 말했으면 답변도 그 질문으로 이어진다. 첫머리에는 질문을 그대로 옮기지 않고 무엇을 물었는지만 적는다."""

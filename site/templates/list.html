@@ -4,10 +4,11 @@
 <div class="wrap head">
 <h1>{{ h1 }}</h1>
 <p class="lead" data-lead>{{ lead }}</p>
-</div>
+{% if not shops %}<div class="acts"><a class="btn main" href="{{ back[0] }}">{{ back[1] }} 보기</a></div>
+{% endif %}</div>
 <div data-town-street>
-{{ p.street(shops, of, "l") }}
-<div class="wrap">{{ p.source(source.what, source.href, source.weeks) }}</div>
+{% if shops %}{{ p.street(shops, of, "l") }}
+{% endif %}<div class="wrap">{{ p.source(source.what, source.href, source.weeks) }}</div>
 </div>
 {% if life is defined and life %}
 <section>
