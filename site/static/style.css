@@ -291,6 +291,15 @@ summary {
 .snap :focus-visible {
   outline-color: #fff;
 }
+/* 이름을 적는 동안에는 찾는 칸 전체의 테두리가 굵어진다 */
+@supports selector(:has(a)) {
+  .go input:focus-visible {
+    outline: 0;
+  }
+  .go:has(input:focus-visible) {
+    outline: 2px solid var(--ink);
+  }
+}
 /* 끌어서 고른 글자와 적는 칸의 깜빡이도 리본 색 */
 ::selection {
   background: var(--rose);
@@ -1097,6 +1106,9 @@ small {
   font-weight: 400;
   color: var(--sub);
   vertical-align: bottom;
+}
+.days thead th {
+  word-spacing: 100vw; /* 「구글 / 개요」. 옆 이름과 붙지 않게 두 줄로 */
 }
 .days tbody th {
   vertical-align: middle;
@@ -2349,6 +2361,9 @@ footer a {
   }
   .days {
     font-size: var(--t4);
+  }
+  .days thead th {
+    word-spacing: normal;
   }
   .life {
     grid-template-columns: repeat(6, minmax(0, 1fr));
