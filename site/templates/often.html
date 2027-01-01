@@ -18,7 +18,7 @@
 <h3 class="sub">{{ day(of) }} AI 답변</h3>
 <ul class="said">
 {% for a in s.ais %}
-<li><img src="{{ root }}static/img/f-{{ a.id }}{{ "-dry" if a.id not in s.now }}.webp" alt="{{ flowers[a.id] }}" width="56" height="56" loading="lazy"><div>{% if a.id in s.now %}<q>{{ a.quote or "가게 이름만 나왔어요." }}</q>{% else %}<p>이번 주 답변에는 없었어요.</p>{% endif %}<cite>{{ ai[a.id] }}, {{ when(of) }}, <a href="{{ ask(s, a) }}">GenRank.com에서 전체 보기</a></cite></div></li>
+<li><img src="{{ root }}static/img/f-{{ a.id }}{{ "-dry" if a.id not in s.now }}.webp" alt="{{ flowers[a.id] }}" width="56" height="56" loading="lazy"><div>{% if a.id in s.now %}<q>{{ a.quote or "가게 이름만 나왔어요." }}</q>{% else %}<p>이번 주 답변에는 없었어요.</p>{% endif %}<cite>{{ ai[a.id] }}, {{ when(of) }}, <a class="nb" href="{{ ask(s, a) }}">GenRank.com에서 전체 보기</a></cite></div></li>
 {% endfor %}
 </ul>
 <dl class="facts">

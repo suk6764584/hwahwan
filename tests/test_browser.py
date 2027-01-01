@@ -233,6 +233,29 @@ class Phone(Chrome):
         ring = self.tab.evaluate("() => { const e = document.activeElement, s = getComputedStyle(e); return [e.ariaPressed, s.outlineStyle, parseFloat(s.outlineWidth)] }")
         self.assertEqual(ring, ["true", "solid", 2])
 
+    def test_flowers_never_cover_the_name(self):
+        """백년가게 목록에서 여섯 AI 가 모두 추천해 꽃이 여섯 송이여도 이름을 덮지 않는다. 휴대폰과 넓은 화면 모두."""
+        for w, h in ((360, 800), (1440, 900)):
+            c = phone(self.browser, w, h)
+            self.addCleanup(c.close)
+            t = c.new_page()
+            t.goto(self.base + "100/")
+            gaps = """() => { document.querySelectorAll('details').forEach(d => d.open = true);
+              return [...document.querySelectorAll('.stars .row')].slice(0, 2).flatMap(row => { const b = row.querySelector('b'), name = row.querySelector('strong');
+                return [1, 2, 3, 4, 5, 6].map(n => { const one = b.querySelector('img').cloneNode(); b.replaceChildren(...Array.from({ length: n }, () => one.cloneNode())); return Math.round(name.getBoundingClientRect().left - b.lastChild.getBoundingClientRect().right) }) }) }"""
+            found = t.evaluate(gaps)
+            self.assertGreaterEqual(len(found), 6)
+            self.assertGreaterEqual(min(found), 8, (w, found))
+
+    def test_quotes_do_not_end_with_one_word(self):
+        """가게 쪽에 옮긴 AI 답변의 마지막 줄에 「있습니다.」 하나만 남지 않는다. <q> 의 따옴표 상자가 남아 있으면 크롬이 text-wrap: pretty 를 건너뛴다."""
+        t = self.open(self.page_of("보기반점"))
+        last = """w => { const q = document.querySelector('.said q'); q.textContent = w; q.style.width = '278px'; const n = q.firstChild, r = document.createRange(), rows = {};
+          for (const m of w.matchAll(/\\S+/g)) { r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); const y = Math.round(r.getBoundingClientRect().top); (rows[y] ??= []).push(m[0]) } return Object.values(rows) }"""
+        rows = t.evaluate(last, "목화반점: 40년 전통의 이 중식당은 아산 시민들의 사랑을 한 몸에 받고 있습니다.")
+        self.assertGreater(len(rows), 1)
+        self.assertGreater(len(rows[-1]), 1, rows)
+
     def test_shops_run_to_the_edge_of_a_wide_window(self):
         """넓은 화면에서 첫 가게는 제목과 나란히 서고 마지막 가게는 창 끝에서 잘린다. 넘길 것이 없는 쪽의 단추는 꺼진다."""
         desk = phone(self.browser, 1440, 900)
@@ -357,7 +380,7 @@ class Phone(Chrome):
 
     # ---- 첫 화면에서 찾기
     def test_finding_a_shop_says_what_is_going_on(self):
-        Quiet.late = {"shops.json": 1.8}
+        Quiet.late = {"shops.json": 3.6}  # 안내는 0.9초 뒤부터 다 받을 때까지만 뜬다. 1.8초로 두면 컴퓨터가 바쁠 때 그 사이를 놓친다
         self.addCleanup(Quiet.late.clear)
         t = self.open()
         t.fill("[data-go] input", "보기수제")

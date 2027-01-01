@@ -69,10 +69,11 @@ def ask(shop: dict, answer: dict | None = None) -> str:
 
 
 def hold_dates(html: str) -> str:
-    """「12월 27일」이 두 줄로 갈라지지 않게 본문에서만 달과 날 사이를 안 끊기는 빈칸으로 바꾼다. 자료(script)와 그림(svg), 두 줄로 적는 dt 는 그대로 둔다."""
+    """「12월 27일」과 질문 끝의 「추천해 줘」가 두 줄로 갈라지지 않게 본문에서만 안 끊기는 빈칸으로 바꾼다. 자료(script)와 그림(svg), 두 줄로 적는 dt 는 그대로 둔다."""
     head, tag, body = html.partition("<body>")
     parts = re.split(r"(<script.*?</script>|<svg.*?</svg>|<dt>.*?</dt>)", body, flags=re.S)
-    parts[::2] = [re.sub(r"(?<=\d월) (?=\d+일[^<>]*<)", "\u00a0", p) for p in parts[::2]]
+    pairs = r"(?<=\d년) (?=\d+월 \d+일[^<>]*<)|(?<=\d월) (?=\d+일[^<>]*<)|(?<=추천해) (?=줘[^<>]*<)"
+    parts[::2] = [re.sub(pairs, "\u00a0", p) for p in parts[::2]]
     return head + tag + "".join(parts)
 
 

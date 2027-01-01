@@ -367,6 +367,7 @@ class Site(unittest.TestCase):
         words = re.sub(r"<(script|svg|dt)\b.*?</\1>", "", body, flags=re.S)
         self.assertIn("12월\u00a027일", words)
         self.assertNotRegex(re.sub(r"<[^>]*>", "|", words), r"\d월 \d+일")
+        self.assertIn("추천해\u00a0줘", words)
         self.assertNotIn("\u00a0", head + "".join(re.findall(r'<script type="application/json".*?</script>', body, re.S)))
 
     def test_decades_add_up(self):

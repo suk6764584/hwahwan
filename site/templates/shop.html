@@ -18,7 +18,7 @@
 <h2>AI 답변</h2>
 <ul class="said">
 {% for a in s.ais %}
-<li><img src="{{ root }}static/img/f-{{ a.id }}.webp" alt="{{ flowers[a.id] }}" width="56" height="56" loading="lazy"><div><q>{{ a.quote or "가게 이름만 나왔어요." }}</q><cite>{{ ai[a.id] }}, {{ when(of) }}, <a href="{{ ask(s, a) }}">GenRank.com에서 전체 보기</a></cite></div></li>
+<li><img src="{{ root }}static/img/f-{{ a.id }}.webp" alt="{{ flowers[a.id] }}" width="56" height="56" loading="lazy"><div><q>{{ a.quote or "가게 이름만 나왔어요." }}</q><cite>{{ ai[a.id] }}, {{ when(of) }}, <a class="nb" href="{{ ask(s, a) }}">GenRank.com에서 전체 보기</a></cite></div></li>
 {% endfor %}
 </ul>
 <dl class="facts">

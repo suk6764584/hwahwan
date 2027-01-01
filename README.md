@@ -16,7 +16,7 @@ AI 추천에 이름이 처음 나온 일을 축하 화환으로 만들어 가게
 
 - **계산대에 세우면 나타나는 화환.** 휴대폰을 똑바로 세우면 기울기 센서가 알아채고 화환이 나타나면서 가게 이름을 부릅니다. 링크로 보내면 사장님 휴대폰에서 자기 가게 간판 아래에 화환이 서 있습니다. ([`site/static/app.js:1055`](site/static/app.js#L1055) `tilt`)
 - **진짜 가게 앞에 세워 찍는 사진.** 카메라로 가게를 비추면 간판 아래에 화환이 섭니다. 끌어서 문 옆에 놓고 찍으면 사진이 됩니다. 화환이 설 자리의 밝기를 재서 저녁에는 화환도 같이 어두워집니다. ([`site/static/snap.js:86`](site/static/snap.js#L86) `light`)
-- **다음 주에 시드는 꽃.** AI가 그 가게를 또 추천하면 보낸 화환이 그대로 있고 추천에서 빼면 꽃이 시듭니다. ([`site/build.py:335`](site/build.py#L335) `gone`)
+- **다음 주에 시드는 꽃.** AI가 그 가게를 또 추천하면 보낸 화환이 그대로 있고 추천에서 빼면 꽃이 시듭니다. ([`site/build.py:336`](site/build.py#L336) `gone`)
 
 ![첫 화면의 가게 앞 사진, 낮에 카메라로 비춘 화면, 찍은 사진, 저녁에 비춘 화면. 제미나이로 만든 가게 사진을 카메라에 비췄다](docs/camera.jpg)
 
@@ -146,7 +146,7 @@ on:
 
 ## 주소마다 제목, 설명, 공유 그림
 
-모두 미리 만들어 둔 HTML입니다. 쪽마다 [`site/build.py:148`](site/build.py#L148) `write`에 제목, 설명, 공유 그림을 따로 넘깁니다.
+모두 미리 만들어 둔 HTML입니다. 쪽마다 [`site/build.py:149`](site/build.py#L149) `write`에 제목, 설명, 공유 그림을 따로 넘깁니다.
 
 ```python
 # site/build.py  가게 쪽(shop_page)과 질문 쪽(question_page)
@@ -173,11 +173,11 @@ self.write("list.html", f"q/{s['leaf']}--{s['region']}/", title=f"{s['q']}: 이�
 
 | 갈래 | 만드는 곳 | 예 | 제목 |
 |---|---|---|---|
-| 가게 4,196쪽 | [`site/build.py:371`](site/build.py#L371) `shop_page` | [/w/0a448707/](https://suk6764584.github.io/hwahwan/w/0a448707/) | 가미분식 사장님, 화환 왔습니다 (신촌 식당) |
-| 백년가게 466쪽 | [`site/build.py:283`](site/build.py#L283) `star_page` | [/b/3e7279ce/](https://suk6764584.github.io/hwahwan/b/3e7279ce/) | 깜상네, AI 추천에 없는 백년가게 (인천 식당) |
-| 질문 431쪽 | [`site/build.py:493`](site/build.py#L493) `question_page` | [/q/places-dining--seoul-seodaemun/](https://suk6764584.github.io/hwahwan/q/places-dining--seoul-seodaemun/) | 신촌 맛집 추천해 줘: 이번 주 새로 나온 가게 4곳 |
-| 동네 75쪽 | [`site/build.py:465`](site/build.py#L465) `town_pages` | [/r/seoul-seodaemun/](https://suk6764584.github.io/hwahwan/r/seoul-seodaemun/) | 신촌에서 AI가 새로 추천한 가게 7곳 |
-| 업종 8쪽 | [`site/build.py:503`](site/build.py#L503) `kind_pages` | [/c/places-cafes/](https://suk6764584.github.io/hwahwan/c/places-cafes/) | 이번 주 AI가 새로 추천한 카페와 빵집 221곳 |
+| 가게 4,196쪽 | [`site/build.py:372`](site/build.py#L372) `shop_page` | [/w/0a448707/](https://suk6764584.github.io/hwahwan/w/0a448707/) | 가미분식 사장님, 화환 왔습니다 (신촌 식당) |
+| 백년가게 466쪽 | [`site/build.py:284`](site/build.py#L284) `star_page` | [/b/3e7279ce/](https://suk6764584.github.io/hwahwan/b/3e7279ce/) | 깜상네, AI 추천에 없는 백년가게 (인천 식당) |
+| 질문 431쪽 | [`site/build.py:494`](site/build.py#L494) `question_page` | [/q/places-dining--seoul-seodaemun/](https://suk6764584.github.io/hwahwan/q/places-dining--seoul-seodaemun/) | 신촌 맛집 추천해 줘: 이번 주 새로 나온 가게 4곳 |
+| 동네 75쪽 | [`site/build.py:466`](site/build.py#L466) `town_pages` | [/r/seoul-seodaemun/](https://suk6764584.github.io/hwahwan/r/seoul-seodaemun/) | 신촌에서 AI가 새로 추천한 가게 7곳 |
+| 업종 8쪽 | [`site/build.py:504`](site/build.py#L504) `kind_pages` | [/c/places-cafes/](https://suk6764584.github.io/hwahwan/c/places-cafes/) | 이번 주 AI가 새로 추천한 카페와 빵집 221곳 |
 
 배포할 때마다 [`tests/deployed.py`](tests/deployed.py)가 갈래마다 몇 쪽씩 열어 제목, 설명, 공유 그림, 출처가 있는지 보고 하나라도 빠지면 실패로 끝납니다. 2027년 1월 1일 [실행 기록](https://github.com/suk6764584/hwahwan/actions/runs/52997781147)에서 갈래마다 하나씩 옮기면 이렇습니다.
 

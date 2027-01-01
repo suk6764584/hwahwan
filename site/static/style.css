@@ -108,6 +108,11 @@ q,
 blockquote {
   text-wrap: pretty;
 }
+/* 따옴표 상자가 남아 있으면 크롬이 위 규칙을 건너뛴다 */
+q::before,
+q::after {
+  content: none;
+}
 h1 {
   font-size: var(--t1);
 }
@@ -1077,6 +1082,7 @@ small {
   text-decoration: none;
 }
 .days {
+  margin-top: 16px;
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
@@ -1335,6 +1341,7 @@ small {
   font-weight: 700;
 }
 .years span {
+  text-wrap: pretty;
   grid-column: 2;
   color: var(--sub);
   font-size: var(--t4);
@@ -2391,6 +2398,13 @@ footer a {
   }
   .stars .row b {
     grid-row: auto;
+  }
+  /* 꽃이 다섯 송이부터는 더 포개 이름을 덮지 않게 한다 */
+  .stars b:has(img:nth-child(5)) img + img {
+    margin-left: -21px;
+  }
+  .stars b:has(img:nth-child(6)) img + img {
+    margin-left: -24px;
   }
   .years b {
     font-size: 30px;
