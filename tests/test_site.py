@@ -468,6 +468,8 @@ class Site(unittest.TestCase):
         for want in ("--t1:clamp(28px, 7.7vw, 56px)", ".street{display:flex", "@media (min-width: 900px){", "url(/hwahwan/static/fonts/ribbon.woff2)"):
             self.assertIn(want, inside)
         self.assertNotIn("/*", inside)
+        self.assertRegex(home, r'<link rel="stylesheet"[^>]*><script> </script>')  # 파이어폭스도 모양이 온 뒤에 아래쪽을 그린다
+        self.assertIn("다음 추천은 1월 4일 월요일에 올라와요.</span> 보낸 화환이 시들었는지도 그날 알 수 있어요.", home)
         self.assertLess(home.index('class="street"'), home.index('rel="stylesheet"'))
         self.assertLess(shop.index('rel="stylesheet"'), shop.index("<body"))
         self.assertNotIn("<style>", shop)

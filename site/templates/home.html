@@ -19,9 +19,10 @@
 {{ p.street(lead, week, "h", heading="이번 주 처음 나온 가게") }}
 <div class="wrap">{{ p.source() }}</div>
 </div>
-<link rel="stylesheet" href="{{ root }}static/style.css">
+{# 빈 script 는 파이어폭스도 모양이 온 뒤에 아래쪽을 그리게 한다 #}
+<link rel="stylesheet" href="{{ root }}static/style.css"><script> </script>
 <div class="wrap">
-<p class="note"><span data-due="{{ monday }}" data-week="{{ day(week) }}">다음 추천은 {{ next_day }} 월요일에 올라와요.</span></p>
+<p class="note"><span data-due="{{ monday }}" data-week="{{ day(week) }}">다음 추천은 {{ next_day }} 월요일에 올라와요.</span> 보낸 화환이 시들었는지도 그날 알 수 있어요.</p>
 {% if got < asked_all %}<p class="note">이번 주는 질문 {{ asked_all }}개 중 {{ got }}개까지 받았어요. 나머지 가게는 내일 더해져요.</p>
 {% endif %}
 <p class="note">{{ counted }} 나온 이름을 모두 비교했어요. GenRank.com이 재기 시작한 날이에요.</p>

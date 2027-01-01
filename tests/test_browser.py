@@ -225,6 +225,19 @@ class Phone(Chrome):
             self.assertEqual(t.evaluate(self.SPOTS), before)
             c.close()
 
+    def test_first_screen_stays_still_for_those_who_asked(self):
+        """움직임을 줄인 사람에게는 모양 파일이 오기 전에도 화환이 날아오지 않는다."""
+        Quiet.late = {"style.css": 2.0}
+        self.addCleanup(Quiet.late.clear)
+        for asked, moves in (("reduce", 0), ("no-preference", 1)):
+            c = self.browser.new_context(viewport=dict(width=390, height=844), reduced_motion=asked)
+            t = c.new_page()
+            t.goto(self.base, wait_until="commit")
+            t.wait_for_function("performance.getEntriesByName('first-contentful-paint').length", timeout=3000)
+            self.assertEqual(t.evaluate("document.styleSheets.length"), 1, "style.css 가 오기 전이어야 한다")
+            self.assertEqual(t.evaluate("document.querySelector('.shop [data-wreath]').getAnimations().length"), moves, asked)
+            c.close()
+
     def test_late_fonts_do_not_move_the_first_screen(self):
         """글꼴이 늦게 와서 글자 모양이 바뀌어도 제목에서 가게 이름까지는 줄 수와 자리가 그대로다."""
         Quiet.late = {n: 1.5 for n in ("ribbon.woff2", "sign.woff2", "body-400.woff2", "body-700.woff2")}

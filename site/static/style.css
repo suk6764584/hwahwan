@@ -1952,12 +1952,8 @@ footer a {
 }
 @media (prefers-reduced-motion: reduce) {
   .stand .stage .bare,
-  .sheet[open],
-  [data-wreath] {
+  .sheet[open] {
     animation: none !important;
-  }
-  html {
-    scroll-behavior: auto;
   }
 }
 @media print {

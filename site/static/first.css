@@ -436,6 +436,14 @@ section {
 .view [data-wreath], .open + [data-town-street] .shop:first-child [data-wreath] {
   animation: arrive 0.9s cubic-bezier(0.2, 0.85, 0.3, 1) both;
 }
+@media (prefers-reduced-motion: reduce) {
+  [data-wreath] {
+    animation: none !important;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
 /* 간판 가운데 본문 글꼴로 쓴 것(site/stores.json) */
 [data-sign][font-family^="Pretendard"] {
   font-family: body, Pretendard, sans-serif;
